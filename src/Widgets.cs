@@ -370,10 +370,28 @@ public class ConsoleView : Panel
         _ => Theme.Text,
     };
 
+    /// <summary>When the box holds more than this, the older half is dropped.</summary>
+    internal const int MaxChars = 400_000;
+
+    /// <summary>
+    /// Drops the older half of the text, up to the end of a line. A read-only box refuses to delete anything (and the refusal is an error beep),
+    /// so it is opened up for the moment of the trim; without this the box never shrank and every new line beeped.
+    /// </summary>
+    internal static void TrimOldest(RichTextBox box)
+    {
+        var half = box.TextLength / 2;
+        var newline = box.Text.IndexOf('\n', half);
+        var cut = newline < 0 ? half : newline + 1;
+        var wasReadOnly = box.ReadOnly;
+        box.ReadOnly = false;
+        try { box.Select(0, cut); box.SelectedText = ""; }
+        finally { box.ReadOnly = wasReadOnly; }
+    }
+
     private void Append(LogEntry e)
     {
         if (!Passes(e)) return;
-        if (_box.TextLength > 400_000) { _box.Select(0, _box.TextLength / 2); _box.SelectedText = ""; }
+        if (_box.TextLength > MaxChars) TrimOldest(_box);
         _box.SelectionStart = _box.TextLength;
         _box.SelectionLength = 0;
         _box.SelectionColor = Theme.Dim;
