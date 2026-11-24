@@ -19,9 +19,9 @@ static class Program
 
         MainForm? main = null;
         using (var splash = new SplashForm())
-            splash.RunFor(1800, () => main = new MainForm());
+            splash.RunFor(1800, () => main = new MainForm(WindowsStartup.StartedByWindows(args)));
 
-        main!.Shown += (_, _) => single.Listen(() => { try { main.BeginInvoke(main.BringForward); } catch (InvalidOperationException) { } });
+        main!.HandleCreated += (_, _) => single.Listen(() => { try { main.BeginInvoke(main.BringForward); } catch (InvalidOperationException) { } });
         Application.Run(main);
         return 0;
     }

@@ -128,6 +128,8 @@ public class AppSettings
     public bool ShowTrayIcon { get; set; } = true;
     /// <summary>Minimising takes Bunker off the taskbar so only the tray icon is left. Needs the tray icon.</summary>
     public bool TrayHideWhenMinimised { get; set; }
+    /// <summary>When Windows starts Bunker at sign-in, leave the window hidden and keep only the tray icon (needs the tray icon and a saved server).</summary>
+    public bool StartHiddenAtLogin { get; set; } = true;
     /// <summary>Windows notifications for chat watch-words and a lost connection while Bunker is not in front. Needs the tray icon.</summary>
     public bool TrayNotifications { get; set; } = true;
     /// <summary>What the X in the corner of the window does: "ask", "minimise" or "close".</summary>

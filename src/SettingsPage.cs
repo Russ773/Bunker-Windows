@@ -177,7 +177,8 @@ public partial class SettingsPage : Panel, ISectionPage
 
     private Control BuildGeneral()
     {
-        var inner = new Panel { BackColor = Theme.Panel };
+        var inner = new Panel { BackColor = Theme.Panel, AutoScroll = true }; // the list is longer than a normal-sized window
+        DarkScroll.Apply(inner);
 
         // Theme: dark or light. The colours are chosen once when Bunker starts, so a change needs a restart.
         inner.Controls.Add(new Label { Text = "Theme", Font = Theme.Small, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(2, 6) });
@@ -204,23 +205,24 @@ public partial class SettingsPage : Panel, ISectionPage
 
         inner.Controls.Add(Check("Start Bunker maximised", _core.Settings.StartMaximised, 72, v => _core.Settings.StartMaximised = v));
         inner.Controls.Add(Check("Connect to the active server when Bunker starts", _core.Settings.AutoConnect, 106, v => _core.Settings.AutoConnect = v));
-        inner.Controls.Add(Check("Keep the Rust item list and pictures up to date from GitHub (used by item search)", _core.Settings.UseOnlineItemList, 140, v => _core.Settings.UseOnlineItemList = v));
-        inner.Controls.Add(Check("Reconnect automatically if the connection to the server drops", _core.Settings.AutoReconnect, 174, v => _core.Settings.AutoReconnect = v));
+        AddStartupChoices(inner, 140);
+        inner.Controls.Add(Check("Keep the Rust item list and pictures up to date from GitHub (used by item search)", _core.Settings.UseOnlineItemList, 208, v => _core.Settings.UseOnlineItemList = v));
+        inner.Controls.Add(Check("Reconnect automatically if the connection to the server drops", _core.Settings.AutoReconnect, 242, v => _core.Settings.AutoReconnect = v));
         void TrayChanged(Action<bool> set, bool v) { set(v); _core.NotifyTraySettingsChanged(); }
-        inner.Controls.Add(Check("Show the Bunker icon in the system tray (right-click it to show, connect or quit)", _core.Settings.ShowTrayIcon, 208, v => TrayChanged(x => _core.Settings.ShowTrayIcon = x, v)));
-        inner.Controls.Add(Check("Windows notifications for chat watch-words and a lost connection while Bunker is not in front", _core.Settings.TrayNotifications, 242, v => TrayChanged(x => _core.Settings.TrayNotifications = x, v)));
-        inner.Controls.Add(Check("Minimising hides Bunker from the taskbar, leaving only the tray icon", _core.Settings.TrayHideWhenMinimised, 276, v => TrayChanged(x => _core.Settings.TrayHideWhenMinimised = x, v)));
-        inner.Controls.Add(Check("Look players up on Steam when I open their card (sends only their Steam ID to steamcommunity.com)", _core.Settings.SteamLookups, 310, v => _core.Settings.SteamLookups = v));
-        inner.Controls.Add(new Label { Text = "Steam Web API key (optional, free): adds Rust hours, account age and the full ban record to player cards", ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Location = new Point(2, 348) });
-        var keyField = new ModernField { Width = 360, Location = new Point(0, 368), Text = _core.Settings.SteamApiKey };
+        inner.Controls.Add(Check("Show the Bunker icon in the system tray (right-click it to show, connect or quit)", _core.Settings.ShowTrayIcon, 276, v => TrayChanged(x => _core.Settings.ShowTrayIcon = x, v)));
+        inner.Controls.Add(Check("Windows notifications for chat watch-words and a lost connection while Bunker is not in front", _core.Settings.TrayNotifications, 310, v => TrayChanged(x => _core.Settings.TrayNotifications = x, v)));
+        inner.Controls.Add(Check("Minimising hides Bunker from the taskbar, leaving only the tray icon", _core.Settings.TrayHideWhenMinimised, 344, v => TrayChanged(x => _core.Settings.TrayHideWhenMinimised = x, v)));
+        inner.Controls.Add(Check("Look players up on Steam when I open their card (sends only their Steam ID to steamcommunity.com)", _core.Settings.SteamLookups, 378, v => _core.Settings.SteamLookups = v));
+        inner.Controls.Add(new Label { Text = "Steam Web API key (optional, free): adds Rust hours, account age and the full ban record to player cards", ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Location = new Point(2, 416) });
+        var keyField = new ModernField { Width = 360, Location = new Point(0, 436), Text = _core.Settings.SteamApiKey };
         keyField.Box.UseSystemPasswordChar = true;
         keyField.Box.PlaceholderText = "32 letters and numbers";
         var keyShow = new Label { Text = "Show", ForeColor = Theme.Muted, Width = 46, TextAlign = ContentAlignment.MiddleRight, Cursor = Cursors.Hand, Font = Theme.Small };
         keyField.AddTrailing(keyShow);
         keyShow.Click += (_, _) => { keyField.Box.UseSystemPasswordChar = !keyField.Box.UseSystemPasswordChar; keyShow.Text = keyField.Box.UseSystemPasswordChar ? "Show" : "Hide"; };
-        var keyHelp = Link("Get a free key", "https://steamcommunity.com/dev/apikey", 378);
+        var keyHelp = Link("Get a free key", "https://steamcommunity.com/dev/apikey", 446);
         keyHelp.Left = keyField.Right + 14;
-        var keyStatus = new Label { Font = Theme.Small, AutoSize = true, Location = new Point(2, 408) };
+        var keyStatus = new Label { Font = Theme.Small, AutoSize = true, Location = new Point(2, 476) };
         void CheckKey()
         {
             var text = keyField.Text.Trim();
@@ -233,8 +235,8 @@ public partial class SettingsPage : Panel, ISectionPage
         inner.Controls.Add(keyField);
         inner.Controls.Add(keyHelp);
         inner.Controls.Add(keyStatus);
-        inner.Controls.Add(new Label { Text = "When I click the X in the corner of the window", ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Location = new Point(2, 442) });
-        var closeChoices = new FlowLayoutPanel { Location = new Point(0, 462), Size = new Size(520, 30), BackColor = Theme.Panel, WrapContents = false };
+        inner.Controls.Add(new Label { Text = "When I click the X in the corner of the window", ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Location = new Point(2, 510) });
+        var closeChoices = new FlowLayoutPanel { Location = new Point(0, 530), Size = new Size(520, 30), BackColor = Theme.Panel, WrapContents = false };
         void AddCloseChoice(string text, string value)
         {
             var radio = new RadioButton { Text = text, AutoSize = true, ForeColor = Theme.Text, Cursor = Cursors.Hand, Margin = new Padding(0, 0, 24, 0), Checked = CloseButtonSetting.Normalise(_core.Settings.CloseButton) == value };
@@ -245,8 +247,35 @@ public partial class SettingsPage : Panel, ISectionPage
         AddCloseChoice("Minimise Bunker", CloseButtonSetting.Minimise);
         AddCloseChoice("Close Bunker", CloseButtonSetting.Close);
         inner.Controls.Add(closeChoices);
-        inner.Controls.Add(new Label { Text = "Theme, maximised and connect settings take effect the next time Bunker starts.", Font = Theme.Small, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(2, 506) });
+        inner.Controls.Add(new Label { Text = "Theme, maximised and connect settings take effect the next time Bunker starts.", Font = Theme.Small, ForeColor = Theme.Muted, AutoSize = true, Location = new Point(2, 574) });
         return Wrap("General", inner);
+    }
+
+    /// <summary>"Start Bunker when I sign in to Windows" (Windows keeps the record, so it always matches Task Manager) and whether it then stays in the tray.</summary>
+    private void AddStartupChoices(Control inner, int top)
+    {
+        const string text = "Start Bunker when I sign in to Windows";
+        var startup = new CheckBox { Text = text, AutoSize = true, ForeColor = Theme.Text, Cursor = Cursors.Hand, Location = new Point(0, top), Enabled = false };
+        var updating = false;
+        void Show(StartupState state)
+        {
+            if (startup.IsDisposed) return;
+            updating = true;
+            startup.Checked = state == StartupState.On;
+            startup.Text = WindowsStartup.Note(state) is { } note ? $"{text}   ({note})" : text;
+            startup.Enabled = state != StartupState.Unavailable;
+            updating = false;
+        }
+        startup.CheckedChanged += async (_, _) =>
+        {
+            if (updating) return;
+            startup.Enabled = false;
+            Show(await WindowsStartup.SetAsync(startup.Checked));
+        };
+        inner.Controls.Add(startup);
+        inner.Controls.Add(Check("When Windows starts it, keep Bunker hidden in the tray (needs the tray icon)", _core.Settings.StartHiddenAtLogin, top + 34, v => _core.Settings.StartHiddenAtLogin = v));
+        _ = LoadAsync();
+        async Task LoadAsync() => Show(await WindowsStartup.GetAsync());
     }
 
     private CheckBox Check(string text, bool value, int top, Action<bool> set)

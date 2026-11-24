@@ -105,11 +105,19 @@ begin
   end;
 end;
 
+// "Start Bunker when I sign in to Windows" is a setting inside Bunker that adds a startup entry for this user. It goes with the program.
+procedure RemoveStartupEntry();
+begin
+  RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Run', 'Bunker');
+  RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'Bunker');
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Folder: String;
 begin
   if CurUninstallStep <> usPostUninstall then Exit;
+  RemoveStartupEntry();
   RemoveDownloadedInstallers();
   Folder := DataFolder();
   if not DirExists(Folder) then Exit;

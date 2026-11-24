@@ -9,8 +9,13 @@ public class MainForm : Form
     private readonly Dictionary<string, Control> _pages = new();
     private TrayService? _tray;
 
-    public MainForm()
+    // True when Windows started Bunker at sign-in and it should stay in the tray; the window is not shown until it is asked for.
+    private bool _startHidden;
+    private bool _ranHidden;
+
+    public MainForm(bool startedByWindows = false)
     {
+        _startHidden = startedByWindows && _core.Settings.StartHiddenAtLogin && _core.Settings.ShowTrayIcon && _core.Settings.ActiveServer is not null;
         Theme.Apply(this);
         Text = "Bunker";
         Size = new Size(1280, 780);
@@ -53,7 +58,7 @@ public class MainForm : Form
         if (Environment.GetEnvironmentVariable("BUNKER_OFFSCREEN") == "1") { WindowState = FormWindowState.Normal; StartPosition = FormStartPosition.Manual; Location = new Point(-4000, 100); ShowInTaskbar = false; }
 #endif
 
-        Shown += async (_, _) => await StartupAsync();
+        Shown += async (_, _) => await (_ranHidden ? FirstShowAfterHiddenStartAsync() : StartupAsync());
 #if DEBUG
         if (Environment.GetEnvironmentVariable("BUNKER_TEST_HISTORY") == "1")
             Shown += async (_, _) => { await Task.Delay(5500); _core.Monitor.SeedForTest(); };
@@ -139,6 +144,21 @@ public class MainForm : Form
         FormClosed += (_, _) => _tray?.Dispose();
     }
 
+    /// <summary>A window that starts hidden never raises Shown, so what Shown starts is started here instead (without the dialogs).</summary>
+    protected override void SetVisibleCore(bool value)
+    {
+        if (_startHidden && value)
+        {
+            _startHidden = false;
+            _ranHidden = true;
+            if (!IsHandleCreated) CreateHandle();
+            base.SetVisibleCore(false);
+            BeginInvoke(new Action(async () => await HiddenStartupAsync()));
+            return;
+        }
+        base.SetVisibleCore(value);
+    }
+
     /// <summary>Brings the window back from the tray or the taskbar and to the front.</summary>
     public void BringForward()
     {
@@ -192,6 +212,19 @@ public class MainForm : Form
         if (section is not null) { key = key[..key.IndexOf(':')]; (_pages[key] as ISectionPage)?.ShowSection(section); }
         foreach (var (k, page) in _pages) page.Visible = k == key;
         _sidebar.Select(key == "widgets" ? full : key); // each widget has its own entry in the sidebar
+    }
+
+    // Started by Windows with no window: connect, but leave the update question and the what's-new note until the window is first opened.
+    private async Task HiddenStartupAsync()
+    {
+        _ = RefreshItemsLaterAsync();
+        if (_core.Settings.AutoConnect) await AutoConnectAsync();
+    }
+
+    private async Task FirstShowAfterHiddenStartAsync()
+    {
+        if (await AutoUpdateAsync()) return;
+        ShowWhatsNewIfUpdated();
     }
 
     private async Task StartupAsync()
