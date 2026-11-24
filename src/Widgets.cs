@@ -82,6 +82,7 @@ public class ConsoleView : Panel
         foreach (var e in _core.Log.Entries) Append(e);
         _core.Log.Added += OnAdded;
         _core.Log.Cleared += OnCleared;
+        _core.Log.BatchEnded += OnBatchEnded;
         if (!chat)
         {
             _core.ConsoleFilterChanged += RebuildView;
@@ -104,6 +105,7 @@ public class ConsoleView : Panel
         {
             _core.Log.Added -= OnAdded;
             _core.Log.Cleared -= OnCleared;
+            _core.Log.BatchEnded -= OnBatchEnded;
             _core.ConsoleFilterChanged -= RebuildView;
             _core.StateChanged -= ApplyEnabled;
             _core.ConsoleFontChanged -= ApplyFont;
@@ -413,6 +415,19 @@ public class ConsoleView : Panel
             _box.SelectionColor = ColorOf(e.Kind);
             _box.AppendText(e.Text + Environment.NewLine);
         }
+        if (_autoScroll.Checked)
+        {
+            if (_core.Log.InBatch) _scrollPending = true; // once at the end of the batch, not after every line
+            else _box.ScrollToCaret();
+        }
+    }
+
+    private bool _scrollPending;
+
+    private void OnBatchEnded()
+    {
+        if (!_scrollPending) return;
+        _scrollPending = false;
         if (_autoScroll.Checked) _box.ScrollToCaret();
     }
 

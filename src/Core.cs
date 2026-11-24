@@ -27,6 +27,13 @@ public class ConsoleLog
     }
 
     public void Clear() { _entries.Clear(); Cleared?.Invoke(); }
+
+    // While a batch of lines is being added the views can wait to catch up (scroll to the end) until it is over.
+    private int _batch;
+    public bool InBatch => _batch > 0;
+    public event Action? BatchEnded;
+    public void BeginBatch() => _batch++;
+    public void EndBatch() { if (--_batch == 0) BatchEnded?.Invoke(); }
 }
 
 public record ServerInfo(string Hostname, int Players, int MaxPlayers, int Queued, int Joining, int Entities,
@@ -202,9 +209,10 @@ public class Core
         Items = new ItemCatalog(() => settings.UseOnlineItemList);
         WidgetUpdates = new WidgetUpdateService(this);
         Tracker = new PlayerTracker(this);
-        Rcon.MessageReceived += m => _ui.Post(_ => OnMessage(m), null);
+        Rcon.MessageReceived += OnIncoming;
         Rcon.Disconnected += reason => _ui.Post(_ =>
         {
+            Drain(budget: null); // whatever the server said before it dropped goes in first
             var wasConnected = State == ConnState.Connected;
             Log.Add(reason, LogKind.Info);
             SetState(ConnState.Disconnected, reason);
@@ -427,6 +435,63 @@ public class Core
         if (state != ConnState.Connected) Monitor.Stop();
         else Scheduler.OnConnected();
         StateChanged?.Invoke();
+    }
+
+    // Messages arrive on a background thread, sometimes hundreds a second when a plugin is stuck in an error loop. Posting each one to the
+    // window would starve clicks and painting (posted messages are served first), so they are queued and taken in short slices.
+    private readonly System.Collections.Concurrent.ConcurrentQueue<RconMessage> _incoming = new();
+    private readonly FloodGuard _flood = new();
+    private System.Windows.Forms.Timer? _drainTimer;
+    private int _drainScheduled;
+    private static readonly TimeSpan DrainSlice = TimeSpan.FromMilliseconds(25);
+
+    private void OnIncoming(RconMessage m)
+    {
+        _incoming.Enqueue(m);
+        if (Interlocked.Exchange(ref _drainScheduled, 1) == 0) _ui.Post(_ => StartDraining(), null);
+    }
+
+    private void StartDraining()
+    {
+        _drainTimer ??= NewDrainTimer();
+        Drain(DrainSlice);
+        if (!_incoming.IsEmpty) _drainTimer.Start();
+        else FinishedDraining();
+    }
+
+    private System.Windows.Forms.Timer NewDrainTimer()
+    {
+        var timer = new System.Windows.Forms.Timer { Interval = 20 }; // a timer, not another post, so the window gets its turn between slices
+        timer.Tick += (_, _) =>
+        {
+            Drain(DrainSlice);
+            if (_incoming.IsEmpty) { timer.Stop(); FinishedDraining(); }
+        };
+        return timer;
+    }
+
+    private void FinishedDraining()
+    {
+        Interlocked.Exchange(ref _drainScheduled, 0);
+        if (!_incoming.IsEmpty && Interlocked.Exchange(ref _drainScheduled, 1) == 0) _ui.Post(_ => StartDraining(), null); // one arrived just now
+    }
+
+    /// <summary>Puts queued messages in the console, for at most <paramref name="budget"/> (all of them when null).</summary>
+    private void Drain(TimeSpan? budget)
+    {
+        var clock = System.Diagnostics.Stopwatch.StartNew();
+        Log.BeginBatch();
+        try
+        {
+            while (_incoming.TryDequeue(out var m))
+            {
+                var now = DateTime.Now;
+                if (m.Type.Equals("chat", StringComparison.OrdinalIgnoreCase) || _flood.Allow(m.Message, now)) OnMessage(m);
+                if (budget is { } b && clock.Elapsed >= b) break;
+            }
+            foreach (var line in _flood.Summaries(DateTime.Now)) Log.Add(line, LogKind.Info);
+        }
+        finally { Log.EndBatch(); }
     }
 
     private void OnMessage(RconMessage m)
