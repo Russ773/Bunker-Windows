@@ -157,6 +157,8 @@ public class AppSettings
     public string? ActiveServerId { get; set; }
     public LayoutConfig Layout { get; set; } = new();
     public List<string> SavedAnnouncements { get; set; } = new();
+    /// <summary>Saved Mass give lists (kits), such as a starter kit.</summary>
+    public List<GiveKit> GiveKits { get; set; } = new();
     public List<CommandShortcut> Shortcuts { get; set; } = new();
     public List<ScheduledTask> Schedules { get; set; } = new();
     public string ChatWatchWords { get; set; } = "";

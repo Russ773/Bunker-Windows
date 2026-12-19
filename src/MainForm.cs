@@ -128,6 +128,17 @@ public class MainForm : Form
                     f.Close();
                 }
             };
+        // Test hook (debug builds only): open Mass give with two players ticked, then let it give to them.
+        if (Environment.GetEnvironmentVariable("BUNKER_TEST_MASSGIVE") is { Length: > 0 } massResult)
+            Shown += async (_, _) =>
+            {
+                await Task.Delay(9000); // connected, and the player list has arrived
+                var ids = _core.Monitor.Players.Take(2).Select(p => p.SteamId).ToList();
+                var form = new MassGiveForm(_core, ids) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 120) };
+                form.Show(this);
+                await form.TestDriveAsync(massResult);
+                form.Close();
+            };
         if (Environment.GetEnvironmentVariable("BUNKER_TEST_FULLSCREEN") == "1")
             Shown += async (_, _) => { await Task.Delay(6000); using var f = new FullscreenForm(_core, this); f.ShowDialog(this); };
 #endif

@@ -3,7 +3,7 @@ using System.Text.RegularExpressions;
 
 namespace Bunker;
 
-/// <summary>Give an item to one online player (inventory.giveto) or to everyone (inventory.giveall).</summary>
+/// <summary>Give an item to one online player (inventory.giveto) or to everyone (inventory.giveall); Mass give does lists and groups.</summary>
 public class GiveItemsView : Panel
 {
     internal static readonly Regex SafeItem = new(@"^[A-Za-z0-9._-]{1,64}$", RegexOptions.Compiled);
@@ -14,6 +14,7 @@ public class GiveItemsView : Panel
     private readonly ModernField _amount = new();
     private readonly Button _giveOne = Theme.PrimaryButton("Give to player");
     private readonly Button _giveAll = Theme.GhostButton("Give to everyone");
+    private readonly Button _mass = Theme.GhostButton("Mass give...");
     private readonly Label _status = new() { AutoSize = true, ForeColor = Theme.Muted, Font = Theme.Small, MaximumSize = new Size(420, 0), Margin = new Padding(0, 10, 0, 0) };
 
     public GiveItemsView(Core core)
@@ -39,12 +40,16 @@ public class GiveItemsView : Panel
         _amount.Text = "100";
         _amount.Box.KeyPress += (_, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true; };
 
-        var buttons = new FlowLayoutPanel { Dock = DockStyle.Top, Height = 52, Padding = new Padding(0, 12, 0, 0), BackColor = Theme.Panel, WrapContents = false };
-        _giveOne.Height = 36;
-        _giveAll.Height = 36;
-        _giveAll.Margin = new Padding(8, 0, 0, 0);
+        // Wraps onto a second line when the widget is narrow.
+        var buttons = new FlowLayoutPanel { Dock = DockStyle.Top, AutoSize = true, Padding = new Padding(0, 12, 0, 0), BackColor = Theme.Panel, WrapContents = true };
+        _giveOne.Height = _giveAll.Height = _mass.Height = 36;
+        _giveOne.Margin = new Padding(0, 0, 8, 8);
+        _giveAll.Margin = new Padding(0, 0, 8, 8);
+        _mass.Margin = new Padding(0, 0, 0, 8);
         buttons.Controls.Add(_giveOne);
         buttons.Controls.Add(_giveAll);
+        buttons.Controls.Add(_mass);
+        Tips.Set(_mass, "Give a list of items, or a saved kit, to everyone or to the players you tick");
 
         // Item and amount share one row to keep the widget short enough for a half-height slot.
         var row = new TableLayoutPanel { ColumnCount = 2, RowCount = 2, AutoSize = true, BackColor = Theme.Panel, Margin = new Padding(0) };
@@ -67,6 +72,7 @@ public class GiveItemsView : Panel
 
         _giveOne.Click += async (_, _) => await GiveToPlayerAsync();
         _giveAll.Click += async (_, _) => await GiveToAllAsync();
+        _mass.Click += (_, _) => OpenMassGive(_core, FindForm(), _picker.SteamId is { } id ? new[] { id } : null);
         _core.StateChanged += ApplyEnabled;
         ApplyEnabled();
     }
@@ -84,6 +90,7 @@ public class GiveItemsView : Panel
     {
         var on = _core.State == ConnState.Connected;
         _giveOne.Enabled = _giveAll.Enabled = _picker.Button.Enabled = on;
+        _mass.Enabled = true; // lists and kits can be put together before connecting
         if (!on) Say("Connect to a server to give items.", Theme.Muted);
         else if (_status.Text.StartsWith("Connect to")) Say("", Theme.Muted);
     }
@@ -105,6 +112,13 @@ public class GiveItemsView : Panel
         if (!TryReadItem(out var item, out var amount)) return;
         await _core.SendCommandAsync($"inventory.giveto \"{_picker.SteamId}\" \"{item}\" {amount}");
         Say($"Sent: {amount} x {item} to {_picker.PlayerName}. Check the console for the server's reply.", Theme.Ok);
+    }
+
+    /// <summary>Opens the Mass give window, with these players ticked to start with (if any).</summary>
+    internal static void OpenMassGive(Core core, IWin32Window? owner, IEnumerable<string>? tickFirst = null)
+    {
+        using var form = new MassGiveForm(core, tickFirst);
+        form.ShowDialog(owner);
     }
 
     private async Task GiveToAllAsync()

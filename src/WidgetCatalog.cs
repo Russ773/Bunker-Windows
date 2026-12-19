@@ -37,7 +37,7 @@ public static class WidgetCatalog
         new("moderation", "Moderation", "Kick, ban, mute or unmute a player.", WidgetOrigin.BuiltIn, WidgetKind.Moderation),
         new("teleport", "Teleport", "Move a player to another player.", WidgetOrigin.BuiltIn, WidgetKind.Teleport),
         new("shortcuts", "Shortcuts", "Your own buttons for commands you run often.", WidgetOrigin.BuiltIn, WidgetKind.Shortcuts),
-        new("give", "Give items", "Give a player an item or a stack.", WidgetOrigin.BuiltIn, WidgetKind.GiveItems),
+        new("give", "Give items", "Give items to a player or everyone, or a whole kit to a group with Mass give.", WidgetOrigin.BuiltIn, WidgetKind.GiveItems),
         new("health", "Server health", "Live charts of FPS, players, entities and memory.", WidgetOrigin.BuiltIn, WidgetKind.Health),
         new("scheduler", "Scheduler", "Run commands on a timer: announcements, saves, restart sequences.", WidgetOrigin.BuiltIn, WidgetKind.Scheduler),
         new("playerdb", "Player database", "Everyone who has joined, with your own notes.", WidgetOrigin.BuiltIn, WidgetKind.PlayerDb),
