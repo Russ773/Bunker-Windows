@@ -1,5 +1,16 @@
 [
   {
+    "version": "1.0.19",
+    "items": [
+      "Bunker for Windows now does everything the Android app does. Ban a player for good or for 1 day to 30 days, see their combat log, make them a moderator or owner, or Ctrl-click several players and kick, mute, teleport or give items to all of them at once.",
+      "New widgets: Player reports (every F7 report players send), Watch list (be told when chosen players join) and Wipe countdown (with optional warnings in game chat). The dashboard shows the time to the next wipe.",
+      "Settings → Alerts: be told when the server restarts, FPS stays low, many players leave at once, a watched player joins or someone sends an F7 report, as a Windows notification and, if you like, in a Discord channel. Back up and restore everything you set up from there too.",
+      "Mass give: give a list of items, or a saved kit, to everyone online or to the players you tick (Give items → Mass give).",
+      "Start with Windows (Settings → General), optionally hidden in the tray. Save world is in the tray menu.",
+      "Bunker stays responsive when the server floods the console with errors, and no longer beeps on every line after running for a long time."
+    ]
+  },
+  {
     "version": "1.0.18",
     "items": [
       "Only one Bunker can run at a time. Starting it again brings the running one to the front, even if it is hidden in the tray.",

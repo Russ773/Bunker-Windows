@@ -66,6 +66,10 @@ Watch the console, see who's online and run your server, without ever launching 
 
 Recent additions, newest ideas first:
 
+* 📱 **Everything the Android app does.** Ban for good or for 1 day to 30 days, a player's **combat log**, **admin rights**, and **Ctrl-click several players** to kick, mute, teleport or give items to all of them. New **Player reports**, **Watch list** and **Wipe countdown** widgets, and **Settings → Alerts** for restarts, low FPS, players leaving, watched players joining and F7 reports, as Windows notifications and in a **Discord** channel. **Back up and restore** your setup from the same page.
+* 🎁 **Mass give.** Give a list of items, or a saved **kit**, to everyone online or to the players you tick, with a Stop button.
+* 🚀 **Start with Windows.** A setting in **Settings → General**, optionally starting hidden in the tray (works for the Microsoft Store version too).
+* 🌊 **Calm under a console flood.** When the server spams errors, Bunker stays responsive and shows "N more identical lines left out" instead of hundreds of copies.
 * 👤 **Player cards.** Double-click a player on the Dashboard, Players page or Player database to open their card: their Steam profile (picture, account age, bans, and with a free Steam key their hours in Rust), how they are doing on your server (ping, health, IP address, time played and visits), your note about them, and buttons to give an item, kick, ban or mute, with teleport and more under **More**.
 * 📤 **Share your widgets.** Made a widget? **Widgets → Get more widgets → Share a widget** checks it, lists every command it can send, and opens GitHub with the submission filled in. It is checked automatically, read by a person, and then appears in **Browse library** for everyone.
 * 🗂️ **A roomier Widgets page.** **All widgets** in the sidebar opens every widget as a tile, grouped (Favourites, Built in, Community) with a search box. The sidebar no longer has a long list to scroll, and its spacing is tighter so it fits smaller screens.
