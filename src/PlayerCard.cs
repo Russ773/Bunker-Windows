@@ -91,8 +91,10 @@ public sealed class PlayerCardForm : Form
         _core.Monitor.Updated += RefreshServerSide;
         _core.Tracker.Changed += RefreshServerSide;
         _core.StateChanged += RefreshServerSide;
+        _core.WatchListChanged += RefreshServerSide;
         FormClosed += (_, _) =>
         {
+            _core.WatchListChanged -= RefreshServerSide;
             _core.Monitor.Updated -= RefreshServerSide;
             _core.Tracker.Changed -= RefreshServerSide;
             _core.StateChanged -= RefreshServerSide;
@@ -217,6 +219,9 @@ public sealed class PlayerCardForm : Form
             if (p.Limited) Badge("LIMITED ACCOUNT", Theme.Warn);
         }
         if (Record() is { Note.Length: > 0 }) Badge("HAS A NOTE", Theme.Chat);
+        if (WatchList.Contains(_core.Settings, _player.SteamId)) Badge("ON YOUR WATCH LIST", Theme.Warn);
+        var reports = _core.Reports.CountAbout(_player.SteamId);
+        if (reports > 0) Badge(reports == 1 ? "REPORTED ONCE" : $"REPORTED {reports} TIMES", Theme.Err);
         _badges.ResumeLayout();
     }
 

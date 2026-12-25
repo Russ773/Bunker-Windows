@@ -158,6 +158,7 @@ public class ChatMonitorView : Panel
         var reason = verb == "ban" ? "Banned by admin" : "Kicked by admin";
         var title = verb == "ban" ? "Ban player" : verb == "mute" ? "Mute player" : "Kick player";
         var text = verb == "mute" ? $"Mute {name}?" : $"{(verb == "ban" ? "Ban" : "Kick")} {name}?\n\nMessage: {e.Message}";
+        if (verb == "ban") { await PlayerMenu.BanAsync(_core, FindForm(), id, name, reason); return; }
         if (MessageBox.Show(FindForm(), text, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
         switch (verb)

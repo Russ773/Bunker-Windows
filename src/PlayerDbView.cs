@@ -230,6 +230,7 @@ public class PlayerDbView : Panel
         if (reason.Length == 0) reason = verb == "ban" ? "Banned by admin" : "Kicked by admin";
         var title = verb == "ban" ? "Ban player" : verb == "mute" ? "Mute player" : "Kick player";
         var text = verb == "mute" ? $"Mute {r.Name}?" : $"{(verb == "ban" ? "Ban" : "Kick")} {r.Name}?\n\nReason: {reason}";
+        if (verb == "ban") { await PlayerMenu.BanAsync(_core, FindForm(), r.SteamId, r.Name, reason); return; }
         if (MessageBox.Show(FindForm(), text, title, MessageBoxButtons.YesNo, MessageBoxIcon.Warning) != DialogResult.Yes) return;
 
         switch (verb)

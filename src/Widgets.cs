@@ -466,12 +466,15 @@ public class PlayersView : Panel
         _grid.Columns[2].FillWeight = 58;
         _grid.Columns[3].FillWeight = 84;
         _grid.Columns[4].FillWeight = 66;
+        // Ctrl-click or Shift-click several players, then right-click for things to do to all of them at once.
+        _grid.MultiSelect = true;
         Controls.Add(_grid);
 
-        PlayerMenu.Attach(_grid, _core, Selected);
+        PlayerMenu.Attach(_grid, _core, Selected, SelectedMany);
         _grid.CellMouseDown += (_, e) =>
         {
-            if (e.Button == MouseButtons.Right && e.RowIndex >= 0) { _grid.ClearSelection(); _grid.Rows[e.RowIndex].Selected = true; }
+            // Right-clicking one of several selected players keeps the group; right-clicking anyone else picks just them.
+            if (e.Button == MouseButtons.Right && e.RowIndex >= 0 && !_grid.Rows[e.RowIndex].Selected) { _grid.ClearSelection(); _grid.Rows[e.RowIndex].Selected = true; }
         };
         // Double-click a player to open their card: Steam profile, stats and everything you can do to them.
         _grid.CellDoubleClick += (_, e) =>
@@ -512,11 +515,15 @@ public class PlayersView : Panel
     private PlayerInfo? Selected() =>
         _grid.SelectedRows.Count == 1 ? _grid.SelectedRows[0].Tag as PlayerInfo : null;
 
+    private List<PlayerInfo> SelectedMany() =>
+        _grid.SelectedRows.Cast<DataGridViewRow>().Select(r => r.Tag).OfType<PlayerInfo>().OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
+
     private new void Refresh() => Fill();
 
     private void Fill()
     {
-        var selectedId = Selected()?.SteamId;
+        // The list is rebuilt on every reading, so the players picked (one or several) are picked again afterwards.
+        var selectedIds = SelectedMany().Select(p => p.SteamId).ToHashSet();
         var players = _core.Monitor.Players.OrderBy(p => p.Name, StringComparer.OrdinalIgnoreCase).ToList();
         _grid.SuspendLayout();
         _grid.Rows.Clear();
@@ -524,8 +531,10 @@ public class PlayersView : Panel
         {
             var idx = _grid.Rows.Add(p.Name, p.SteamId, p.Ping + "ms", Duration(p.ConnectedSeconds), Math.Round(p.Health).ToString());
             _grid.Rows[idx].Tag = p;
-            if (p.SteamId == selectedId) _grid.Rows[idx].Selected = true;
         }
+        _grid.ClearSelection();
+        foreach (DataGridViewRow row in _grid.Rows)
+            if (row.Tag is PlayerInfo p && selectedIds.Contains(p.SteamId)) row.Selected = true;
         _grid.ResumeLayout();
         _count.Text = _core.State == ConnState.Connected ? $"{players.Count} online" : "Not connected";
     }
@@ -569,12 +578,13 @@ public class ServerInfoView : Panel
         Controls.Add(table);
 
         _core.Monitor.Updated += UpdateTiles;
+        _core.WipeChanged += UpdateTiles;
         UpdateTiles();
     }
 
     protected override void Dispose(bool disposing)
     {
-        if (disposing) _core.Monitor.Updated -= UpdateTiles;
+        if (disposing) { _core.Monitor.Updated -= UpdateTiles; _core.WipeChanged -= UpdateTiles; }
         base.Dispose(disposing);
     }
 
@@ -598,7 +608,9 @@ public class ServerInfoView : Panel
         _tiles[4].Value.Text = i.MemoryMb + " MB";
         _tiles[4].Sub.Text = "in use";
         _tiles[5].Value.Text = string.IsNullOrEmpty(i.Map) ? "-" : i.Map;
-        _tiles[5].Sub.Text = i.Hostname;
+        var plan = _core.Settings.ActiveServer is { } server && _core.Settings.WipePlans.TryGetValue(server.Id, out var p) ? p : null;
+        var (wipe, forced) = WipeMath.Next(plan, DateTime.UtcNow);
+        _tiles[5].Sub.Text = $"{(forced ? "forced wipe" : "wipe")} in {WipeMath.Countdown(wipe - DateTime.UtcNow)}";
         foreach (var (v, s) in _tiles) { Tips.Set(v, v.Text); Tips.Set(s, s.Text); }
     }
 }
@@ -611,6 +623,7 @@ public static class Widgets
         WidgetKind.Console, WidgetKind.Chat, WidgetKind.Players, WidgetKind.ServerInfo, WidgetKind.GiveItems,
         WidgetKind.Announce, WidgetKind.QuickActions, WidgetKind.Moderation, WidgetKind.Teleport, WidgetKind.Shortcuts,
         WidgetKind.Health, WidgetKind.Scheduler, WidgetKind.PlayerDb, WidgetKind.Activity, WidgetKind.ChatMonitor,
+        WidgetKind.Reports, WidgetKind.WatchList, WidgetKind.Wipe,
     };
 
     public static string Name(WidgetKind k) => k switch
@@ -630,6 +643,9 @@ public static class Widgets
         WidgetKind.PlayerDb => "Player database",
         WidgetKind.Activity => "Join and leave feed",
         WidgetKind.ChatMonitor => "Chat monitor",
+        WidgetKind.Reports => "Player reports",
+        WidgetKind.WatchList => "Watch list",
+        WidgetKind.Wipe => "Wipe countdown",
         _ => "Server info",
     };
 
@@ -652,6 +668,9 @@ public static class Widgets
             case WidgetKind.PlayerDb: return (new PlayerDbView(core), Array.Empty<Control>());
             case WidgetKind.Activity: return (new ActivityView(core), Array.Empty<Control>());
             case WidgetKind.ChatMonitor: return (new ChatMonitorView(core), Array.Empty<Control>());
+            case WidgetKind.Reports: return (new ReportsView(core), Array.Empty<Control>());
+            case WidgetKind.WatchList: return (new WatchListView(core), Array.Empty<Control>());
+            case WidgetKind.Wipe: return (new WipeView(core), Array.Empty<Control>());
             case WidgetKind.Custom:
                 return core.Widgets.Get(customId) is { } def
                     ? (new CustomWidgetView(core, def), Array.Empty<Control>())

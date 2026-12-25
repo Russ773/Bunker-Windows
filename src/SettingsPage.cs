@@ -37,6 +37,7 @@ public partial class SettingsPage : Panel, ISectionPage
             ("general", "", "General", BuildGeneral),
             ("console", "", "Console", BuildConsole),
             ("chat", "", "Chat", BuildChat),
+            ("alerts", "", "Alerts", BuildAlerts),
             ("updates", "", "Updates", BuildUpdates),
             ("about", "", "About", BuildAbout),
         };
@@ -210,7 +211,7 @@ public partial class SettingsPage : Panel, ISectionPage
         inner.Controls.Add(Check("Reconnect automatically if the connection to the server drops", _core.Settings.AutoReconnect, 242, v => _core.Settings.AutoReconnect = v));
         void TrayChanged(Action<bool> set, bool v) { set(v); _core.NotifyTraySettingsChanged(); }
         inner.Controls.Add(Check("Show the Bunker icon in the system tray (right-click it to show, connect or quit)", _core.Settings.ShowTrayIcon, 276, v => TrayChanged(x => _core.Settings.ShowTrayIcon = x, v)));
-        inner.Controls.Add(Check("Windows notifications for chat watch-words and a lost connection while Bunker is not in front", _core.Settings.TrayNotifications, 310, v => TrayChanged(x => _core.Settings.TrayNotifications = x, v)));
+        inner.Controls.Add(Check("Windows notifications for alerts, chat watch-words and a lost connection while Bunker is not in front", _core.Settings.TrayNotifications, 310, v => TrayChanged(x => _core.Settings.TrayNotifications = x, v)));
         inner.Controls.Add(Check("Minimising hides Bunker from the taskbar, leaving only the tray icon", _core.Settings.TrayHideWhenMinimised, 344, v => TrayChanged(x => _core.Settings.TrayHideWhenMinimised = x, v)));
         inner.Controls.Add(Check("Look players up on Steam when I open their card (sends only their Steam ID to steamcommunity.com)", _core.Settings.SteamLookups, 378, v => _core.Settings.SteamLookups = v));
         inner.Controls.Add(new Label { Text = "Steam Web API key (optional, free): adds Rust hours, account age and the full ban record to player cards", ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Location = new Point(2, 416) });

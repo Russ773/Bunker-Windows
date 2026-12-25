@@ -49,7 +49,7 @@ public class ServerProfile
 }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
-public enum WidgetKind { Console, Chat, Players, ServerInfo, GiveItems, Announce, QuickActions, Moderation, Teleport, Shortcuts, Custom, Health, Scheduler, PlayerDb, Activity, ChatMonitor }
+public enum WidgetKind { Console, Chat, Players, ServerInfo, GiveItems, Announce, QuickActions, Moderation, Teleport, Shortcuts, Custom, Health, Scheduler, PlayerDb, Activity, ChatMonitor, Reports, WatchList, Wipe }
 
 [JsonConverter(typeof(JsonStringEnumConverter))]
 public enum LayoutPreset { Single, TwoColumns, TwoRows, ThreeLeftBig, FourGrid }
@@ -164,6 +164,27 @@ public class AppSettings
     public string ChatWatchWords { get; set; } = "";
     public bool ChatFlash { get; set; } = true;
     public bool ChatSound { get; set; }
+
+    // Alerts (shown as notifications, written in the console, and posted to Discord when that is set up). The same choices as the Android app.
+    public bool AlertRestart { get; set; } = true;
+    public bool AlertLowFps { get; set; }
+    public int AlertFpsBelow { get; set; } = 20;
+    public bool AlertPlayerDrop { get; set; }
+    public bool AlertWatchList { get; set; } = true;
+    /// <summary>Tell me when a player presses F7 and reports someone.</summary>
+    public bool AlertReports { get; set; } = true;
+    /// <summary>Tell me whenever anyone joins (off by default: busy servers would never stop).</summary>
+    public bool NotifyJoins { get; set; }
+    /// <summary>Players to be told about when they join, whichever server you are on.</summary>
+    public List<WatchEntry> WatchList { get; set; } = new();
+
+    // Discord: alerts also posted to a channel through a webhook the admin made. The address is encrypted like the passwords.
+    public bool DiscordEnabled { get; set; }
+    public string? DiscordWebhookProtected { get; set; }
+    public bool DiscordChatWatch { get; set; }
+
+    /// <summary>Wipe countdown and warnings, by server id. A server with no entry shows the monthly forced wipe.</summary>
+    public Dictionary<string, WipePlan> WipePlans { get; set; } = new();
 
     /// <summary>The single server saved by older versions. Moved into Servers the first time settings load.</summary>
     [JsonPropertyName("Server")]

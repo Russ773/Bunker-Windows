@@ -139,6 +139,14 @@ public class MainForm : Form
                 await form.TestDriveAsync(massResult);
                 form.Close();
             };
+        // Test hook (debug builds only): open the combat log of the first player, off screen, for a picture.
+        if (Environment.GetEnvironmentVariable("BUNKER_TEST_COMBATLOG") == "1")
+            Shown += async (_, _) =>
+            {
+                await Task.Delay(9000);
+                if (_core.Monitor.Players.FirstOrDefault() is not { } p) return;
+                new CombatLogForm(_core, new PlayerTarget(p.SteamId, p.Name, p.Ping, true)) { StartPosition = FormStartPosition.Manual, Location = new Point(-3000, 120) }.Show(this);
+            };
         if (Environment.GetEnvironmentVariable("BUNKER_TEST_FULLSCREEN") == "1")
             Shown += async (_, _) => { await Task.Delay(6000); using var f = new FullscreenForm(_core, this); f.ShowDialog(this); };
 #endif

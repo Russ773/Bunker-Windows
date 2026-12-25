@@ -43,6 +43,7 @@ public sealed class TrayService : IDisposable
     private readonly Core _core;
     private readonly NotifyIcon _icon;
     private readonly ToolStripMenuItem _toggle;
+    private readonly ToolStripMenuItem _save;
     private DateTime _lastChatToast = DateTime.MinValue;
 
     public TrayService(MainForm form, Core core)
@@ -55,6 +56,8 @@ public sealed class TrayService : IDisposable
         _toggle = Item("Connect", () => _ = ToggleAsync());
         menu.Items.Add(Item("Show Bunker", Restore));
         menu.Items.Add(_toggle);
+        _save = Item("Save world", () => _ = _core.SendCommandAsync("server.save"));
+        menu.Items.Add(_save);
         menu.Items.Add(new ToolStripSeparator());
         menu.Items.Add(Item("Quit Bunker", () => Application.Exit()));
 
@@ -68,6 +71,7 @@ public sealed class TrayService : IDisposable
         _core.Log.Added += OnLogAdded;
         _core.ConnectionLost += OnConnectionLost;
         _core.Reconnected += OnReconnected;
+        _core.Alerts.Raised += OnAlert;
         _form.Resize += OnFormResize;
         Refresh();
     }
@@ -86,6 +90,7 @@ public sealed class TrayService : IDisposable
     {
         _icon.Visible = _core.Settings.ShowTrayIcon;
         _toggle.Text = _core.State == ConnState.Connected ? "Disconnect" : "Connect";
+        _save.Enabled = _core.State == ConnState.Connected;
         _icon.Text = TrayText.Tooltip(_core.Settings.ActiveServer?.DisplayName ?? "", _core.StatusText);
     }
 
@@ -113,6 +118,8 @@ public sealed class TrayService : IDisposable
 
     private void OnConnectionLost() => Toast("Connection lost", _core.Settings.AutoReconnect ? "Bunker is trying to reconnect." : "Bunker is no longer connected to the server.");
 
+    private void OnAlert(Alert a) => Toast(a.Title, a.Text);
+
     private void OnReconnected() => Toast("Reconnected", "Bunker is connected to the server again.");
 
     public void Dispose()
@@ -123,6 +130,7 @@ public sealed class TrayService : IDisposable
         _core.Log.Added -= OnLogAdded;
         _core.ConnectionLost -= OnConnectionLost;
         _core.Reconnected -= OnReconnected;
+        _core.Alerts.Raised -= OnAlert;
         _form.Resize -= OnFormResize;
         _icon.Visible = false; // otherwise the icon lingers in the tray until the mouse is moved over it
         _icon.Dispose();

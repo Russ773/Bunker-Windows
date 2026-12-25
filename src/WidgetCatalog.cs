@@ -43,6 +43,9 @@ public static class WidgetCatalog
         new("playerdb", "Player database", "Everyone who has joined, with your own notes.", WidgetOrigin.BuiltIn, WidgetKind.PlayerDb),
         new("activity", "Join and leave feed", "A live feed of players joining and leaving.", WidgetOrigin.BuiltIn, WidgetKind.Activity),
         new("chatmon", "Chat monitor", "Watch-words, alerts and quick actions on chat messages.", WidgetOrigin.BuiltIn, WidgetKind.ChatMonitor),
+        new("reports", "Player reports", "Every F7 report players send: who reported whom, why, and how often.", WidgetOrigin.BuiltIn, WidgetKind.Reports),
+        new("watchlist", "Watch list", "Players you want to be told about the moment they join.", WidgetOrigin.BuiltIn, WidgetKind.WatchList),
+        new("wipe", "Wipe countdown", "Time to the next wipe, with optional warnings in game chat.", WidgetOrigin.BuiltIn, WidgetKind.Wipe),
     };
 
     public static WidgetInfo Community(WidgetDef d) =>

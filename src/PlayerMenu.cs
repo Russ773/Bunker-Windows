@@ -4,14 +4,16 @@ using System.Drawing;
 namespace Bunker;
 
 /// <summary>One text box in a <see cref="PromptForm"/>.</summary>
-public sealed record PromptField(string Label, string Default = "", string Placeholder = "", bool DigitsOnly = false, string[]? Suggestions = null, bool Multiline = false, Core? ItemSearchFor = null);
+public sealed record PromptField(string Label, string Default = "", string Placeholder = "", bool DigitsOnly = false, string[]? Suggestions = null, bool Multiline = false, Core? ItemSearchFor = null, string[]? Choices = null);
 
-/// <summary>A small themed dialog that asks for one or two pieces of text, such as a reason or an item and amount.</summary>
+/// <summary>A small themed dialog that asks for one or two pieces of text, such as a reason or an item and amount, or for one of a few choices.</summary>
 public class PromptForm : Form
 {
-    private readonly ModernField[] _fields;
+    private readonly ModernField?[] _fields;
+    private readonly Func<string>[] _values;
 
-    public string[] Values => _fields.Select(f => f.Text.Trim()).ToArray();
+    /// <summary>What was typed in each field. A field with choices gives the number of the one picked ("0" for the first).</summary>
+    public string[] Values => _values.Select(v => v()).ToArray();
 
     public PromptForm(string title, string message, string okText, params PromptField[] fields)
     {
@@ -28,11 +30,23 @@ public class PromptForm : Form
         if (message.Length > 0)
             flow.Controls.Add(new Label { Text = message, ForeColor = Theme.Text, AutoSize = true, MaximumSize = new Size(444, 0), Margin = new Padding(0, 0, 0, 6) });
 
-        _fields = new ModernField[fields.Length];
+        _fields = new ModernField?[fields.Length];
+        _values = new Func<string>[fields.Length];
+        var extraHeight = 0;
         for (var i = 0; i < fields.Length; i++)
         {
             var f = fields[i];
             flow.Controls.Add(new Label { Text = f.Label, ForeColor = Theme.Muted, Font = Theme.Small, AutoSize = true, Margin = new Padding(0, 8, 0, 3) });
+            if (f.Choices is { Length: > 0 } choices)
+            {
+                var row = new FlowLayoutPanel { Width = 444, AutoSize = true, WrapContents = true, BackColor = Theme.Bg, Margin = new Padding(0) };
+                var radios = choices.Select((c, n) => new RadioButton { Text = c, AutoSize = true, ForeColor = Theme.Text, Cursor = Cursors.Hand, Checked = n.ToString() == f.Default || (n == 0 && f.Default.Length == 0), Margin = new Padding(0, 2, 16, 4) }).ToArray();
+                row.Controls.AddRange(radios);
+                flow.Controls.Add(row);
+                _values[i] = () => Array.FindIndex(radios, r => r.Checked).ToString();
+                extraHeight += 30 * ((choices.Length + 3) / 4) - 34;
+                continue;
+            }
             var box = f.ItemSearchFor is { } itemCore ? new ItemPicker(itemCore) { Width = 444, Text = f.Default } : new ModernField { Width = 444, Text = f.Default };
             if (f.Placeholder.Length > 0) box.Box.PlaceholderText = f.Placeholder;
             if (f.DigitsOnly) box.Box.KeyPress += (_, e) => { if (!char.IsControl(e.KeyChar) && !char.IsDigit(e.KeyChar)) e.Handled = true; };
@@ -45,6 +59,7 @@ public class PromptForm : Form
                 box.Box.AutoCompleteCustomSource = source;
             }
             _fields[i] = box;
+            _values[i] = () => box.Text.Trim();
             flow.Controls.Add(box);
         }
 
@@ -58,10 +73,10 @@ public class PromptForm : Form
         Controls.Add(new Panel { Dock = DockStyle.Top, Height = 4, BackColor = Theme.Accent });
         AcceptButton = ok;
         CancelButton = cancel;
-        ClientSize = new Size(500, 120 + (message.Length > 0 ? 40 + message.Length / 60 * 18 : 0) + fields.Length * 66);
+        ClientSize = new Size(500, 120 + (message.Length > 0 ? 40 + message.Length / 60 * 18 : 0) + fields.Length * 66 + extraHeight);
         ok.Click += (_, _) => { DialogResult = DialogResult.OK; Close(); };
         cancel.Click += (_, _) => { DialogResult = DialogResult.Cancel; Close(); };
-        Shown += (_, _) => { if (_fields.Length > 0) { _fields[0].Box.Focus(); _fields[0].Box.SelectAll(); } };
+        Shown += (_, _) => { if (_fields.FirstOrDefault(f => f is not null) is { } first) { first.Box.Focus(); first.Box.SelectAll(); } };
     }
 
     /// <summary>Shows the dialog and returns what was typed, or null if it was cancelled.</summary>
@@ -83,16 +98,76 @@ public static class PlayerMenu
     public static void Attach(Control grid, Core core, Func<PlayerInfo?> selected) =>
         Attach(grid, core, () => selected() is { } p ? new PlayerTarget(p.SteamId, p.Name, p.Ping, true) : null);
 
+    /// <summary>For a table of online players where several can be picked at once: with more than one picked, the menu acts on all of them.</summary>
+    public static void Attach(Control grid, Core core, Func<PlayerInfo?> selected, Func<List<PlayerInfo>> selectedMany) =>
+        Attach(grid, core, () => selected() is { } p ? new PlayerTarget(p.SteamId, p.Name, p.Ping, true) : null, selectedMany);
+
     /// <summary>For any table of players, such as the player database, where some are offline.</summary>
-    public static void Attach(Control grid, Core core, Func<PlayerTarget?> selected)
+    public static void Attach(Control grid, Core core, Func<PlayerTarget?> selected, Func<List<PlayerInfo>>? selectedMany = null)
     {
         var menu = new ContextMenuStrip { BackColor = Theme.Input, ForeColor = Theme.Text, Renderer = new DarkMenuRenderer(), ShowImageMargin = false };
         menu.Opening += (_, e) =>
         {
+            if (selectedMany?.Invoke() is { Count: > 1 } group) { RebuildGroup(menu, core, group, grid); return; }
             if (selected() is not { } player) { e.Cancel = true; return; }
             Rebuild(menu, core, player, grid);
         };
         grid.ContextMenuStrip = menu;
+    }
+
+    /// <summary>The menu for several players at once: kick, mute, unmute, teleport them all to someone, give them items, or watch them all.</summary>
+    internal static void RebuildGroup(ContextMenuStrip menu, Core core, List<PlayerInfo> group, Control owner)
+    {
+        menu.Items.Clear();
+        var form = owner.FindForm();
+        var connected = core.State == ConnState.Connected;
+        var ids = group.Select(p => p.SteamId).ToList();
+        menu.Items.Add(Heading($"{group.Count} players selected"));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Item($"Kick all {group.Count}...", () => _ = KickGroupAsync(core, form, group), connected));
+        menu.Items.Add(Item($"Mute all {group.Count}", () => _ = RunGroupAsync(core, form, $"Mute {group.Count} players?", GroupAction.Mute(ids, true)), connected));
+        menu.Items.Add(Item($"Unmute all {group.Count}", () => _ = RunGroupAsync(core, form, $"Unmute {group.Count} players?", GroupAction.Mute(ids, false)), connected));
+        menu.Items.Add(new ToolStripSeparator());
+        var to = Item("Teleport them all to", null, connected);
+        foreach (var target in core.Monitor.Players.OrderBy(x => x.Name, StringComparer.OrdinalIgnoreCase))
+            to.DropDownItems.Add(Item(Short(target.Name), () => _ = RunGroupAsync(core, form, $"Teleport {group.Count(g => g.SteamId != target.SteamId)} players to {target.Name}?", GroupAction.TeleportTo(ids, target.SteamId))));
+        if (to.DropDownItems.Count == 0) to.Enabled = false;
+        menu.Items.Add(to);
+        menu.Items.Add(Item("Give items with Mass give...", () => GiveItemsView.OpenMassGive(core, form, ids), connected));
+        menu.Items.Add(new ToolStripSeparator());
+        menu.Items.Add(Item("Add them all to the watch list", () =>
+        {
+            foreach (var p in group.Where(p => !WatchList.Contains(core.Settings, p.SteamId))) core.Settings.WatchList.Add(new WatchEntry { SteamId = p.SteamId, Name = p.Name, AddedUtc = DateTime.UtcNow });
+            core.Settings.Save();
+            core.RaiseWatchListChanged();
+        }));
+        menu.Items.Add(Item("Copy their Steam IDs", () => SafeCopy(string.Join(Environment.NewLine, ids))));
+    }
+
+    private static async Task KickGroupAsync(Core core, IWin32Window? owner, List<PlayerInfo> group)
+    {
+        var asked = PromptForm.Ask(owner, "Kick players", $"Kick {group.Count} players: {WatchText.PlayerLine(group.Select(p => p.Name).ToList(), 5)}?", "Kick all",
+            new PromptField("Reason (they all see this)", "Kicked by admin"));
+        if (asked is null) return;
+        await SendAllAsync(core, GroupAction.Kick(group.Select(p => p.SteamId), asked[0]));
+    }
+
+    private static async Task RunGroupAsync(Core core, IWin32Window? owner, string question, List<string> commands)
+    {
+        if (commands.Count == 0) return;
+        if (MessageBox.Show(owner, question, "Several players", MessageBoxButtons.YesNo, MessageBoxIcon.Question) != DialogResult.Yes) return;
+        await SendAllAsync(core, commands);
+    }
+
+    /// <summary>Sends one command per player, a moment apart so the server is not hit all at once.</summary>
+    private static async Task SendAllAsync(Core core, List<string> commands)
+    {
+        foreach (var c in commands)
+        {
+            if (core.State != ConnState.Connected) return;
+            await core.SendCommandAsync(c);
+            await Task.Delay(MassGive.Gap);
+        }
     }
 
     private static ToolStripMenuItem Item(string text, Action? click, bool enabled = true, Color? colour = null)
@@ -143,7 +218,15 @@ public static class PlayerMenu
         menu.Items.Add(sendTo);
         menu.Items.Add(bring);
         menu.Items.Add(Item("Give item...", () => _ = GiveItem(core, form, p), online && safeId));
+        menu.Items.Add(Item("Combat log...", () => CombatLogForm.Open(core, p, form), connected && safeId));
         menu.Items.Add(new ToolStripSeparator());
+
+        var rights = Item("Admin rights", null, connected && safeId);
+        foreach (var change in AdminRights.Changes)
+            rights.DropDownItems.Add(Item(change.Label, () => _ = ChangeRightsAsync(core, form, p, change), colour: change.Dangerous ? Theme.Err : null));
+        menu.Items.Add(rights);
+        var watched = WatchList.Contains(core.Settings, p.SteamId);
+        menu.Items.Add(Item(watched ? "Remove from watch list" : "Add to watch list", () => WatchList.Toggle(core, p.SteamId, p.Name), safeId));
 
         menu.Items.Add(Item("Add or edit note...", () => EditNote(core, form, p)));
     }
@@ -159,19 +242,15 @@ public static class PlayerMenu
     {
         switch (verb)
         {
-            case "kick" or "ban":
+            case "ban":
+                await BanAsync(core, owner, p.SteamId, p.Name);
+                break;
+            case "kick":
             {
-                var title = verb == "ban" ? "Ban player" : "Kick player";
-                var asked = PromptForm.Ask(owner, title, $"{(verb == "ban" ? "Ban" : "Kick")} {p.Name} ({p.SteamId})?", verb == "ban" ? "Ban" : "Kick",
-                    new PromptField("Reason (the player sees this)", verb == "ban" ? "Banned by admin" : "Kicked by admin"));
+                var asked = PromptForm.Ask(owner, "Kick player", $"Kick {p.Name} ({p.SteamId})?", "Kick",
+                    new PromptField("Reason (the player sees this)", "Kicked by admin"));
                 if (asked is null) return;
-                var reason = asked[0].Length == 0 ? (verb == "ban" ? "Banned by admin" : "Kicked by admin") : asked[0];
-                if (verb == "ban")
-                {
-                    await core.SendCommandAsync($"banid {p.SteamId} {Cmd.Quote(p.Name)} {Cmd.Quote(reason)}");
-                    await core.SendCommandAsync("server.writecfg");
-                }
-                else await core.SendCommandAsync($"kick \"{p.SteamId}\" {Cmd.Quote(reason)}");
+                await core.SendCommandAsync($"kick \"{p.SteamId}\" {Cmd.Quote(asked[0].Length == 0 ? "Kicked by admin" : asked[0])}");
                 break;
             }
             default:
@@ -182,6 +261,22 @@ public static class PlayerMenu
                 break;
             }
         }
+    }
+
+    /// <summary>
+    /// Asks for a reason and how long (for good, or 1 day to 30 days), then bans and saves the server config so the ban survives a restart.
+    /// Returns false if it was cancelled.
+    /// </summary>
+    internal static async Task<bool> BanAsync(Core core, IWin32Window? owner, string steamId, string name, string reason = "Banned by admin")
+    {
+        var asked = PromptForm.Ask(owner, "Ban player", $"Ban {name} ({steamId})? A timed ban is lifted by the server when it runs out.", "Ban",
+            new PromptField("Reason (the player sees this)", reason),
+            new PromptField("How long", "0", Choices: BanLength.Options.Select(o => o.Label).ToArray()));
+        if (asked is null) return false;
+        var days = BanLength.Options[Math.Clamp(int.TryParse(asked[1], out var n) ? n : 0, 0, BanLength.Options.Length - 1)].Days;
+        await core.SendCommandAsync(BanLength.Command(steamId, name, asked[0], days));
+        await core.SendCommandAsync("server.writecfg"); // without this, bans can be lost when the server restarts
+        return true;
     }
 
     internal static async Task GiveItem(Core core, IWin32Window? owner, PlayerTarget p)
@@ -197,6 +292,17 @@ public static class PlayerMenu
             await core.SendCommandAsync($"inventory.giveto \"{p.SteamId}\" \"{asked[0]}\" {amount}");
             return;
         }
+    }
+
+    private static async Task ChangeRightsAsync(Core core, IWin32Window? owner, PlayerTarget p, AdminRights.Change change)
+    {
+        var what = change.Dangerous
+            ? $"Make {p.Name} an owner? Owners have full admin rights: they can ban, give items, spawn anything and run any command."
+            : $"{change.Label} for {p.Name}?";
+        if (MessageBox.Show(owner, what + "\n\nThe server config is saved afterwards. The player may need to reconnect for it to take effect.", "Admin rights",
+                MessageBoxButtons.YesNo, change.Dangerous ? MessageBoxIcon.Warning : MessageBoxIcon.Question) != DialogResult.Yes) return;
+        await core.SendCommandAsync(AdminRights.Command(change, p.SteamId, p.Name));
+        await core.SendCommandAsync("server.writecfg");
     }
 
     private static void EditNote(Core core, IWin32Window? owner, PlayerTarget p)

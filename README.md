@@ -100,12 +100,13 @@ Bunker is split in two so it is always clear what is part of the app and what is
 | | |
 | --- | --- |
 | 🖥️ **Console** | The heart of Bunker. Colour-coded live output and a command box that runs **any** console command. Command history with ↑/↓, **search and filters** (hide chat, warnings, errors, **a whole plugin such as [Economics], or any line containing words you choose**), auto-scroll, and your choice of **font and size**. Chat appears the way it does in the game, and a **Command / Chat** switch lets you talk from the same box. |
-| 📊 **Dashboard** | Live players, FPS, entities, uptime, memory and map, with the player list and console in one glance. |
-| 👥 **Players** | Who's online with ping, time played and health. Right-click for copy, Steam profile, kick, ban, mute, teleport, give an item (with picture search), or a private note. The same menu works in the Dashboard and the Player database. |
+| 📊 **Dashboard** | Live players, FPS, entities, uptime, memory and map (with the **countdown to the next wipe**), with the player list and console in one glance. |
+| 👥 **Players** | Who's online with ping, time played and health. Right-click for copy, Steam profile, kick, **ban for good or for 1 day to 30 days**, mute, teleport, give an item (with picture search), their **combat log**, **admin rights** (moderator or owner), the **watch list**, or a private note. **Ctrl-click several players** to kick, mute, unmute, teleport or give items to all of them at once. The same menu works in the Dashboard and the Player database. |
 | 🌐 **Multi Server** | Up to six servers on one page, equal cards that fill the window: status, players, FPS, uptime, a player chart and who is on for each, a one-click Open, and a box to send a message or command to every online server. |
 | 🪟 **Layout** | Pick 1, 2 or 4 sections and put a core panel *or any widget* in each. Go **fullscreen** for a wall-display control room. |
 | 💬 **Chat** | Send chat from Bunker with your own name, colour and Steam picture instead of SERVER (**Settings → Chat**). It needs the small [BunkerChat plugin](plugins/BunkerChat.cs) on the server (Carbon or Oxide); without it Bunker falls back to the plain `say` command with your name in the text. Messages from players show with their name colour, **[TEAM]** and plugin prefixes such as **[ADMIN]**. |
-| ⚙️ **Settings** | Several saved servers (passwords encrypted for your Windows account), **import from RustAdmin**, dark and light themes, console font, your chat name and colours, startup options, what the X in the corner does (ask, minimise or close), and updates for both Bunker and your widgets that *ask first*. |
+| 🔔 **Alerts** | Told when the server **restarts** (even one you missed while reconnecting), when **FPS stays low**, when **many players leave at once**, when a player on your **watch list** joins, when someone sends an **F7 report**, or (if you like) when anyone joins. They show as Windows notifications and console lines, and can be posted to a **Discord channel** too, with mentions switched off so a player can't make Bunker ping @everyone. |
+| ⚙️ **Settings** | Several saved servers (passwords encrypted for your Windows account), **import from RustAdmin**, dark and light themes, console font, your chat name and colours, alerts and Discord, **back up and restore** everything you set up, **start with Windows** (optionally hidden in the tray), what the X in the corner does (ask, minimise or close), and updates for both Bunker and your widgets that *ask first*. |
 
 ### 🧩 Widgets: optional add-ons
 
@@ -113,7 +114,10 @@ Bunker is split in two so it is always clear what is part of the app and what is
 
 | | |
 | --- | --- |
-| **Built-in** · Announce, Quick actions, Moderation, Teleport, Shortcuts, Give items | One-click helpers for the things you do most. **Give items** has a searchable list of every current Rust item with its picture, kept up to date automatically when Rust updates. |
+| **Built-in** · Announce, Quick actions, Moderation, Teleport, Shortcuts, Give items | One-click helpers for the things you do most. **Give items** has a searchable list of every current Rust item with its picture, kept up to date automatically when Rust updates, and **Mass give** sends a list of items (or a saved **kit**) to everyone or to the players you tick. |
+| **Built-in** · 🚩 Player reports | Every **F7 report** players send: who reported whom, why, and how many times that player has been reported. Right-click one to act on the player. |
+| **Built-in** · 👁️ Watch list | Players you want to know about, with a notification (and your note) the moment one joins any of your servers. |
+| **Built-in** · 🧹 Wipe countdown | Time to the monthly forced wipe or your own schedule, with optional warnings in game chat at 60, 30, 10, 5 and 1 minutes. |
 | **Built-in** · 📈 Server health | Live charts of FPS, players, entities and memory over 5 minutes to 2 hours. Spot lag spikes and restarts at a glance. |
 | **Built-in** · ⏰ Scheduler | Recurring announcements, a daily world save, restart warning sequences with `wait` steps. |
 | **Built-in** · 🗂️ Player database and Join/leave feed | Everyone who has joined, with **your own notes**, plus a live feed. Right-click anyone for the full player menu, even if they have left. |
@@ -234,7 +238,7 @@ Want to make one? Read the **[widget guide](docs/WIDGETS.md)** and open a pull r
 ## 🔒 Safety & privacy
 
 * 🔐 **RCON passwords are encrypted** with Windows DPAPI, so only your Windows account can read them.
-* 📡 Bunker talks to **your server** and to **GitHub** (to check for updates to Bunker and your widgets, the Rust item list and pictures, and, if you open it, the widget library). When you open a player card it also asks **Steam** for that player's public profile (only their Steam ID is sent; switch it off in **Settings → General**). The Rust item list and pictures come from [bobosneefdev/rust-items-json](https://github.com/bobosneefdev/rust-items-json) on GitHub, at most once a day, and can be switched off in **Settings → General**. Nothing else, and no analytics.
+* 📡 Bunker talks to **your server** and to **GitHub** (to check for updates to Bunker and your widgets, the Rust item list and pictures, and, if you open it, the widget library). When you open a player card it also asks **Steam** for that player's public profile (only their Steam ID is sent; switch it off in **Settings → General**). If you add a **Discord webhook** in **Settings → Alerts**, alerts are posted to that channel (the webhook address is encrypted like the passwords). The Rust item list and pictures come from [bobosneefdev/rust-items-json](https://github.com/bobosneefdev/rust-items-json) on GitHub, at most once a day, and can be switched off in **Settings → General**. Nothing else, and no analytics.
 * 🙋 **Updates always ask first.** Nothing installs without your OK, and a widget update shows you everything it can do before it replaces the old one.
 * 🧹 **Uninstalling removes everything.** The uninstaller deletes the program and, when you say yes, all the data Bunker saved (servers and their encrypted passwords, player notes, schedules, widgets and item pictures, all kept in `%APPDATA%Bunker`). A silent uninstall removes it all without asking. The Microsoft Store version is removed by Windows in the usual way.
 * 🧪 The widget safety rules have **automated tests** that run on every release.
@@ -248,7 +252,7 @@ Want to make one? Read the **[widget guide](docs/WIDGETS.md)** and open a pull r
 | Live data | `serverinfo`, `playerlist` |
 | Chat & announcements | `say`, and `bunker.say` (from the optional [BunkerChat plugin](plugins/BunkerChat.cs)) |
 | Quick actions | `server.save`, `env.time`, `restart` |
-| Moderation | `kick`, `banid`, `unban`, `mute`, `unmute`, `server.writecfg` |
+| Moderation | `kick`, `banid` (with an optional length such as `7d`), `unban`, `mute`, `unmute`, `combatlog`, `moderatorid`, `removemoderator`, `ownerid`, `removeowner`, `server.writecfg` |
 | Teleport | `teleport` |
 | Give items | `inventory.giveto`, `inventory.giveall` |
 | Plugin control (widgets) | Carbon: `c.plugins`, `c.reload`, `c.load`, `c.unload` · Oxide: `oxide.plugins`, `oxide.reload`, `oxide.load`, `oxide.unload` |
@@ -326,6 +330,7 @@ Pushing a tag such as `v1.0.0` runs the pipeline:
 - [x] Widget library submissions through the app
 - [x] Microsoft Store listing
 - [x] Android app (in testing, Google Play release planned)
+- [x] Everything the Android app does: timed bans, combat log, admin rights, group actions, watch list, F7 reports, server alerts, Discord, wipe countdown, Mass give and kits, backup and restore
 
 Have an idea? [Open an issue](https://github.com/Russ773/Bunker-Windows/issues) or build a [widget](docs/WIDGETS.md).
 

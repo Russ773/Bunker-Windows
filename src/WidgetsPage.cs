@@ -281,5 +281,5 @@ public class WidgetsPage : Panel, ISectionPage
     }
 
     /// <summary>Widgets that need the full width instead of a form column.</summary>
-    private static readonly HashSet<WidgetKind> FullWidth = new() { WidgetKind.Health, WidgetKind.Scheduler, WidgetKind.PlayerDb, WidgetKind.Activity, WidgetKind.ChatMonitor };
+    private static readonly HashSet<WidgetKind> FullWidth = new() { WidgetKind.Health, WidgetKind.Scheduler, WidgetKind.PlayerDb, WidgetKind.Activity, WidgetKind.ChatMonitor, WidgetKind.Reports, WidgetKind.WatchList, WidgetKind.Wipe };
 }

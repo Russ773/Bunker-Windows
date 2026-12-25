@@ -180,6 +180,9 @@ public class Core
     public PlayerTracker Tracker { get; }
     public ConsoleLog Log { get; } = new();
     public ServerMonitor Monitor { get; }
+    public ReportStore Reports { get; }
+    public AlertCenter Alerts { get; }
+    public WipeWarner Wipe { get; }
 
     public ConnState State { get; private set; } = ConnState.Disconnected;
     public string StatusText { get; private set; } = "Disconnected";
@@ -209,6 +212,10 @@ public class Core
         Items = new ItemCatalog(() => settings.UseOnlineItemList);
         WidgetUpdates = new WidgetUpdateService(this);
         Tracker = new PlayerTracker(this);
+        Reports = new ReportStore(() => Settings.ActiveServer?.Id);
+        ServerChanged += Reports.Reload;
+        Alerts = new AlertCenter(this);
+        Wipe = new WipeWarner(this);
         Rcon.MessageReceived += OnIncoming;
         Rcon.Disconnected += reason => _ui.Post(_ =>
         {
@@ -306,6 +313,14 @@ public class Core
 
     /// <summary>Raised when the tray icon settings change, so the icon shows or hides straight away.</summary>
     public event Action? TraySettingsChanged;
+
+    /// <summary>A player was added to or removed from the watch list.</summary>
+    public event Action? WatchListChanged;
+    public void RaiseWatchListChanged() => WatchListChanged?.Invoke();
+
+    /// <summary>The wipe schedule of a server was changed.</summary>
+    public event Action? WipeChanged;
+    public void RaiseWipeChanged() => WipeChanged?.Invoke();
     public void NotifyTraySettingsChanged() => TraySettingsChanged?.Invoke();
 
     /// <summary>True while Bunker is waiting to retry after the connection dropped.</summary>
@@ -501,6 +516,15 @@ public class Core
         {
             var (text, userId, name, message, color, channel, tags) = ParseChat(m.Message);
             Log.Add(text, LogKind.Chat, userId, name, message, color, channel, tags);
+            return;
+        }
+        if (type == "report")
+        {
+            // A player pressed F7. The text is JSON; anything else is shown as it came.
+            if (PlayerReport.Parse(m.Message, DateTime.Now) is not { } r) { Log.Add(m.Message.TrimEnd('\n'), LogKind.Warning); return; }
+            var first = r.Message.Split('\n')[0];
+            Log.Add("[F7] " + r.Summary + (first.Length > 0 ? " - " + (first.Length > 160 ? first[..160] : first) : ""), LogKind.Warning);
+            Alerts.OnReport(r);
             return;
         }
         var kind = type switch { "warning" => LogKind.Warning, "error" => LogKind.Error, _ => LogKind.Normal };

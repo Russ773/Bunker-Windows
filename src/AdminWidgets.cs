@@ -264,34 +264,43 @@ public class ModerationView : ActionPanel
     private readonly Button _mute = Theme.GhostButton("Mute");
     private readonly Button _unmute = Theme.GhostButton("Unmute");
     private readonly Button _unban = Theme.GhostButton("Unban");
+    private readonly Button _banId = Theme.GhostButton("Ban this ID...");
 
     public ModerationView(Core core) : base(core)
     {
         _player = new PlayerPicker(core, "Select a player");
         _reason.Box.PlaceholderText = "Reason (shown to the player)";
-        _unbanId.Box.PlaceholderText = "Steam ID to unban (17 digits)";
-        foreach (var b in new[] { _kick, _ban, _mute, _unmute, _unban }) b.Height = 36;
+        _unbanId.Box.PlaceholderText = "Steam ID (17 digits), for someone who is not online";
+        foreach (var b in new[] { _kick, _ban, _mute, _unmute, _unban, _banId }) b.Height = 36;
+        _banId.ForeColor = Theme.Err;
 
         _kick.Click += async (_, _) => await ActAsync("kick");
         _ban.Click += async (_, _) => await ActAsync("ban");
         _mute.Click += async (_, _) => await MuteAsync(true);
         _unmute.Click += async (_, _) => await MuteAsync(false);
         _unban.Click += async (_, _) => await UnbanAsync();
+        _banId.Click += async (_, _) =>
+        {
+            var id = _unbanId.Text.Trim();
+            if (!SteamId.IsMatch(id)) { Say("Enter a 17-digit Steam ID.", Theme.Err); return; }
+            var known = Core.Tracker.Records.FirstOrDefault(x => x.SteamId == id)?.Name;
+            if (await PlayerMenu.BanAsync(Core, FindForm(), id, string.IsNullOrWhiteSpace(known) ? id : known)) Say($"Ban sent for {id}.", Theme.Ok);
+        };
 
         Add(_player.Button);
         Add(Caption("Reason"));
         Add(_reason);
         Add(Row(_kick, _ban, _mute, _unmute));
-        Add(Caption("Unban"));
+        Add(Caption("Ban or unban by Steam ID"));
         Add(_unbanId);
-        Add(Row(_unban));
+        Add(Row(_unban, _banId));
         Add(Status);
         Init();
     }
 
     protected override void Enable(bool connected)
     {
-        _kick.Enabled = _ban.Enabled = _mute.Enabled = _unmute.Enabled = _unban.Enabled = _player.Button.Enabled = connected;
+        _kick.Enabled = _ban.Enabled = _mute.Enabled = _unmute.Enabled = _unban.Enabled = _banId.Enabled = _player.Button.Enabled = connected;
         if (!connected) Say("Connect to a server to moderate players.", Theme.Muted);
         else if (Status.Text.StartsWith("Connect to")) Say("", Theme.Muted);
     }
@@ -302,14 +311,15 @@ public class ModerationView : ActionPanel
         var reason = _reason.Text.Trim();
         if (reason.Length == 0) reason = verb == "ban" ? "Banned by admin" : "Kicked by admin";
         var name = _player.PlayerName ?? _player.SteamId;
-        if (!Confirm($"{(verb == "ban" ? "Ban" : "Kick")} {name}?\n\nReason: {reason}", verb == "ban" ? "Ban player" : "Kick player")) return;
-
         if (verb == "ban")
         {
-            await Core.SendCommandAsync($"banid {_player.SteamId} {Cmd.Quote(name)} {Cmd.Quote(reason)}");
-            await Core.SendCommandAsync("server.writecfg"); // without this, bans can be lost when the server restarts
+            if (!await PlayerMenu.BanAsync(Core, FindForm(), _player.SteamId, name, reason)) return;
         }
-        else await Core.SendCommandAsync($"kick \"{_player.SteamId}\" {Cmd.Quote(reason)}");
+        else
+        {
+            if (!Confirm($"Kick {name}?\n\nReason: {reason}", "Kick player")) return;
+            await Core.SendCommandAsync($"kick \"{_player.SteamId}\" {Cmd.Quote(reason)}");
+        }
         Say($"{(verb == "ban" ? "Ban" : "Kick")} sent for {name}.", Theme.Ok);
         _player.Reset();
     }
