@@ -1,5 +1,12 @@
 [
   {
+    "version": "1.0.21",
+    "items": [
+      "New Chat page, under Console in the menu: only the game's chat, and a box to talk to players with your name and colour. It uses the free Bunker Chat plugin; if your server doesn't have it, the page tells you and shows where to get it.",
+      "Bunker Chat plugin 1.1.0: when your Steam ID is a server owner or moderator, your name shows in the game's own green admin colour. Copy the new version from the Chat page or Settings → Chat and replace the old file on your server."
+    ]
+  },
+  {
     "version": "1.0.20",
     "items": [
       "Microsoft Store version: Bunker now tells you when the Store has an update for it, even if automatic app updates are off in the Store. It asks at most once a day, and Settings → Updates has a Check for updates button and a setting to turn the reminder off."

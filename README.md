@@ -66,6 +66,7 @@ Watch the console, see who's online and run your server, without ever launching 
 
 Recent additions, newest ideas first:
 
+* 💬 **Chat page.** Under Console in the menu: only the game's chat, and a box to talk to players with your name and colour through the **Bunker Chat** plugin. If the server doesn't have the plugin, the page says so and shows where to get it.
 * 🔔 **Store update reminder.** The Microsoft Store version tells you when the Store has a Bunker update, even with automatic app updates off, and **Settings → Updates** has a **Check for updates** button.
 * 📱 **Everything the Android app does.** Ban for good or for 1 day to 30 days, a player's **combat log**, **admin rights**, and **Ctrl-click several players** to kick, mute, teleport or give items to all of them. New **Player reports**, **Watch list** and **Wipe countdown** widgets, and **Settings → Alerts** for restarts, low FPS, players leaving, watched players joining and F7 reports, as Windows notifications and in a **Discord** channel. **Back up and restore** your setup from the same page.
 * 🎁 **Mass give.** Give a list of items, or a saved **kit**, to everyone online or to the players you tick, with a Stop button.
