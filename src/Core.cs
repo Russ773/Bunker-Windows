@@ -400,6 +400,52 @@ public class Core
 
     private bool _chatPluginMissing;
 
+    /// <summary>Whether the Bunker Chat plugin is on the connected server; the Chat page only works with it.</summary>
+    public ChatPluginState ChatPlugin { get; private set; } = ChatPluginState.NotConnected;
+    public event Action? ChatPluginChanged;
+
+    private void SetChatPlugin(ChatPluginState state)
+    {
+        if (ChatPlugin == state) return;
+        ChatPlugin = state;
+        _chatPluginMissing = state == ChatPluginState.Missing;
+        ChatPluginChanged?.Invoke();
+    }
+
+    /// <summary>Asks the server whether it knows bunker.say. The bare command only prints the plugin's usage line; nothing is posted.</summary>
+    public async Task<ChatPluginState> CheckChatPluginAsync()
+    {
+        if (!Rcon.IsConnected) { SetChatPlugin(ChatPluginState.NotConnected); return ChatPlugin; }
+        SetChatPlugin(ChatPluginState.Checking);
+        ChatPluginState result;
+        try { result = ChatSender.ProbeResult(await Rcon.QueryAsync("bunker.say", 6000)); }
+        catch { result = ChatPluginState.Unknown; }
+        SetChatPlugin(Rcon.IsConnected ? result : ChatPluginState.NotConnected);
+        return ChatPlugin;
+    }
+
+    private readonly ChatEchoes _echoes = new();
+
+    /// <summary>
+    /// Sends from the Chat page, always through the Bunker Chat plugin (never the plain say command): your name, colour and avatar in game.
+    /// Returns false if it wasn't sent; when the server turns out not to have the plugin, the page shows how to get it.
+    /// </summary>
+    public async Task<bool> SendChatWithPluginAsync(string text)
+    {
+        if (!Rcon.IsConnected || text.Length == 0) return false;
+        var name = Settings.ChatName.Trim() is { Length: > 0 } n ? n : ChatSender.FallbackName;
+        var colour = ChatSender.ColourOrDefault(Settings.ChatColor);
+        try
+        {
+            var reply = await Rcon.QueryAsync(ChatSender.PluginCommand(Settings.ChatSteamId, name, colour, text), 6000);
+            if (ChatSender.LooksUnknown(reply)) { SetChatPlugin(ChatPluginState.Missing); return false; }
+            SetChatPlugin(ChatPluginState.Installed);
+            EchoChat(name, text, colour);
+            return true;
+        }
+        catch (Exception e) { Log.Add("Chat was not sent: " + e.Message, LogKind.Error); return false; }
+    }
+
     /// <summary>
     /// Sends a message from the Chat panel. With a chat name set it goes through the Bunker Chat plugin (your name, colour and avatar in-game);
     /// if the plugin is not on the server, or no name is set, it uses the plain say command. Your own message is shown in the panel straight away.
@@ -435,6 +481,7 @@ public class Core
 
     private void EchoChat(string name, string text, string colour)
     {
+        _echoes.Add(name, text, DateTime.UtcNow); // the plugin's own log line for this message is then not shown a second time
         var id = ChatSender.IsSteamId(Settings.ChatSteamId) ? Settings.ChatSteamId : null;
         Log.Add($"{name}: {text}", LogKind.Chat, id, name, text, colour, 0);
     }
@@ -455,6 +502,8 @@ public class Core
         if (state != ConnState.Connected) Monitor.Stop();
         else Scheduler.OnConnected();
         StateChanged?.Invoke();
+        if (state == ConnState.Connected) _ = CheckChatPluginAsync();
+        else SetChatPlugin(ChatPluginState.NotConnected);
     }
 
     // Messages arrive on a background thread, sometimes hundreds a second when a plugin is stuck in an error loop. Posting each one to the
@@ -530,6 +579,14 @@ public class Core
             var first = r.Message.Split('\n')[0];
             Log.Add("[F7] " + r.Summary + (first.Length > 0 ? " - " + (first.Length > 160 ? first[..160] : first) : ""), LogKind.Warning);
             Alerts.OnReport(r);
+            return;
+        }
+        if (ChatSender.TryParsePluginLine(m.Message, out var who, out var said))
+        {
+            // A message posted through the Bunker Chat plugin. Your own is already shown; another admin's is shown as chat.
+            if (_echoes.Consume(who, said, DateTime.UtcNow)) return;
+            if (ChatPlugin != ChatPluginState.Installed && Rcon.IsConnected) SetChatPlugin(ChatPluginState.Installed);
+            Log.Add($"{who}: {said}", LogKind.Chat, null, who, said, ChatSender.DefaultColour, 0);
             return;
         }
         var kind = type switch { "warning" => LogKind.Warning, "error" => LogKind.Error, _ => LogKind.Normal };

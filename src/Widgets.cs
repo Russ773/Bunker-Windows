@@ -8,6 +8,7 @@ public class ConsoleView : Panel
     private readonly Core _core;
     private readonly bool _chat;
     private readonly bool _showInput;
+    private readonly bool _pluginOnly; // the Chat page: sends only through the Bunker Chat plugin
     private readonly RichTextBox _box = new()
     {
         Dock = DockStyle.Fill, ReadOnly = true, BorderStyle = BorderStyle.None, BackColor = Theme.Bg,
@@ -33,10 +34,12 @@ public class ConsoleView : Panel
     /// <summary>Controls the hosting Card should show on the right of its header.</summary>
     public Control[] HeaderActions => new Control[] { _autoScroll, _save, _clear };
 
-    public ConsoleView(Core core, bool chat = false, bool showInput = true)
+    public ConsoleView(Core core, bool chat = false, bool showInput = true, bool pluginOnly = false)
     {
         _core = core;
-        _chat = chat;
+        _chat = chat || pluginOnly;
+        _pluginOnly = pluginOnly;
+        chat = _chat;
         _showInput = showInput;
         BackColor = Theme.Panel;
 
@@ -79,6 +82,7 @@ public class ConsoleView : Panel
         ApplyFont();
         _core.ConsoleFontChanged += ApplyFont;
         if (chat && showInput) _core.ChatIdentityChanged += RefreshChatPlaceholder;
+        if (_pluginOnly) _core.ChatPluginChanged += ApplyEnabled;
         foreach (var e in _core.Log.Entries) Append(e);
         _core.Log.Added += OnAdded;
         _core.Log.Cleared += OnCleared;
@@ -110,12 +114,22 @@ public class ConsoleView : Panel
             _core.StateChanged -= ApplyEnabled;
             _core.ConsoleFontChanged -= ApplyFont;
             _core.ChatIdentityChanged -= RefreshChatPlaceholder;
+            _core.ChatPluginChanged -= ApplyEnabled;
         }
         base.Dispose(disposing);
     }
 
-    private string ChatPlaceholder() =>
-        _core.Settings.ChatName.Trim() is { Length: > 0 } name ? $"Say something as {name}..." : "Say something to the server (as SERVER; set your name in Settings → Chat)";
+    private string ChatPlaceholder()
+    {
+        var name = _core.Settings.ChatName.Trim();
+        if (!_pluginOnly) return name.Length > 0 ? $"Say something as {name}..." : "Say something to the server (as SERVER; set your name in Settings → Chat)";
+        return _core.ChatPlugin switch
+        {
+            ChatPluginState.NotConnected => "Connect to a server to chat",
+            ChatPluginState.Checking => "Checking for the Bunker Chat plugin...",
+            _ => name.Length > 0 ? $"Say something in game chat as {name}..." : $"Say something in game chat as {ChatSender.FallbackName} (set your name in Settings → Chat)",
+        };
+    }
 
     /// <summary>Uses the font chosen in Settings, and makes the command bar tall enough for it.</summary>
     private void ApplyFont()
@@ -309,9 +323,10 @@ public class ConsoleView : Panel
     private void ApplyEnabled()
     {
         if (!_showInput) return;
-        var on = _core.State == ConnState.Connected;
+        var on = _core.State == ConnState.Connected && (!_pluginOnly || _core.ChatPlugin == ChatPluginState.Installed);
         _input.Box.Enabled = on;
         _send.Enabled = on;
+        if (_pluginOnly) RefreshChatPlaceholder();
     }
 
     private async Task SendAsync()
@@ -321,6 +336,11 @@ public class ConsoleView : Panel
         _history.Add(text);
         _historyIndex = _history.Count;
         _input.Text = "";
+        if (_pluginOnly)
+        {
+            if (!await _core.SendChatWithPluginAsync(text) && _input.Text.Length == 0) _input.Text = text; // not sent: keep what was typed
+            return;
+        }
         if (_chat || _sayInChat) await _core.SendChatAsync(text);
         // With a chat name set, "say hello" typed here is said as you (not SERVER), the same as in the Chat panel.
         else if (_core.Settings.ChatName.Trim().Length > 0 && text.StartsWith("say ", StringComparison.OrdinalIgnoreCase) && text.Length > 4) await _core.SendChatAsync(text[4..].Trim());

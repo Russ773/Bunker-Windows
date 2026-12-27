@@ -43,7 +43,7 @@ public class Sidebar : Panel
         var nav = new Panel { Dock = DockStyle.Fill, BackColor = Theme.Panel, Padding = new Padding(0, 6, 0, 0) };
         nav.Controls.Add(_widgetList); // docked first so it takes the room that is left
         nav.Controls.Add(Caption("WIDGETS"));
-        AddItems(nav,("dashboard", "", "Dashboard"), ("console", "", "Console"), ("players", "", "Players"));
+        AddItems(nav,("dashboard", "", "Dashboard"), ("console", "", "Console"), ("chat", "\uE8BD", "Chat"), ("players", "", "Players"));
 
         nav.Controls.Add(Caption("CORE"));
 

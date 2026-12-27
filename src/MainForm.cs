@@ -28,6 +28,7 @@ public class MainForm : Form
 
         _pages["dashboard"] = Pages.Dashboard(_core);
         _pages["console"] = Pages.Console(_core);
+        _pages["chat"] = new ChatPage(_core);
         _pages["players"] = Pages.Players(_core);
         var servers = new ServersView(_core);
         servers.OpenRequested += (id, page) => { _ = _core.SwitchServerAsync(id); Navigate(page); };
