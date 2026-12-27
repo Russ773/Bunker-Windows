@@ -58,6 +58,7 @@ public class MainForm : Form
         if (Environment.GetEnvironmentVariable("BUNKER_OFFSCREEN") == "1") { WindowState = FormWindowState.Normal; StartPosition = FormStartPosition.Manual; Location = new Point(-4000, 100); ShowInTaskbar = false; }
 #endif
 
+        HandleCreated += (_, _) => _core.MainWindowHandle = Handle; // the Microsoft Store needs to know which window owns its dialogs
         Shown += async (_, _) => await (_ranHidden ? FirstShowAfterHiddenStartAsync() : StartupAsync());
 #if DEBUG
         if (Environment.GetEnvironmentVariable("BUNKER_TEST_HISTORY") == "1")
@@ -244,6 +245,7 @@ public class MainForm : Form
     {
         if (await AutoUpdateAsync()) return;
         ShowWhatsNewIfUpdated();
+        await RemindAboutStoreUpdateAsync();
     }
 
     private async Task StartupAsync()
@@ -253,6 +255,44 @@ public class MainForm : Form
         ShowWhatsNewIfUpdated();
         if (_core.Settings.ActiveServer is null) RunOnboarding();
         if (_core.Settings.ActiveServer is not null && _core.Settings.AutoConnect) await AutoConnectAsync();
+        await RemindAboutStoreUpdateAsync();
+    }
+
+    /// <summary>
+    /// Microsoft Store copy only: at most once a day, asks the Store whether an update is waiting and offers to install it. Silent when it can't
+    /// ask (offline, Store unavailable): one line in the console and nothing else.
+    /// </summary>
+    private async Task RemindAboutStoreUpdateAsync()
+    {
+        if (_core.StoreUpdates is not { } store || !StoreUpdateChecker.DueAtStartup(_core.Settings, DateTime.UtcNow)) return;
+        var result = await store.CheckAsync(DateTime.UtcNow);
+        if (result.Outcome == StoreCheckOutcome.Failed) { _core.Log.Add("Microsoft Store update check failed: " + result.Error, LogKind.Info); return; }
+        if (result.Outcome != StoreCheckOutcome.UpdateAvailable || IsDisposed) return;
+        if (!Visible) return; // still hidden in the tray: it asks again the next time the window opens
+        using var ask = new StoreUpdateForm();
+        ask.ShowDialog(this);
+        switch (ask.Choice)
+        {
+            case StoreReminderChoice.UpdateNow:
+                var outcome = await store.InstallOrOpenStoreAsync();
+                _core.Log.Add(outcome switch
+                {
+                    StoreInstallOutcome.Installed => "The Microsoft Store installed the update.",
+                    StoreInstallOutcome.Cancelled => "The Microsoft Store update was cancelled.",
+                    _ => "The Microsoft Store couldn't install the update here, so its page was opened instead.",
+                }, LogKind.Info);
+                break;
+            case StoreReminderChoice.DontRemind:
+                _core.Settings.StoreUpdateReminders = false;
+                _core.Settings.Save();
+                _core.Log.Add("Microsoft Store update reminders are off. Turn them back on in Settings → Updates.", LogKind.Info);
+                break;
+            default:
+                // Later: ask again next time, not tomorrow, so the update isn't forgotten.
+                _core.Settings.LastStoreUpdateCheckUtc = null;
+                _core.Settings.Save();
+                break;
+        }
     }
 
     /// <summary>The first time a newer version runs, lists what changed since the version before (once, not on a fresh install).</summary>

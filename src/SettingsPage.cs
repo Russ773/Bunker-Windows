@@ -293,6 +293,56 @@ public partial class SettingsPage : Panel, ISectionPage
         var inner = new Panel { BackColor = Theme.Panel, AutoScroll = true };
         DarkScroll.Apply(inner);
         inner.Controls.Add(new Label { Text = $"Current version: {Updater.VersionText}", AutoSize = true, ForeColor = Theme.Muted, Location = new Point(0, 6) });
+        if (_core.StoreUpdates is { } store)
+        {
+            inner.Controls.Add(new Label
+            {
+                Text = "This copy of Bunker comes from the Microsoft Store, which installs updates for you if automatic app updates are on in the Store's settings.",
+                AutoSize = true, MaximumSize = new Size(640, 0), ForeColor = Theme.Text, Location = new Point(0, 36),
+            });
+            inner.Controls.Add(Check("Remind me when the Microsoft Store has an update", _core.Settings.StoreUpdateReminders, 80, v => _core.Settings.StoreUpdateReminders = v));
+            var check = Theme.GhostButton("Check for updates");
+            check.Location = new Point(0, 120);
+            check.Width = 180;
+            check.Height = 36;
+            var install = Theme.PrimaryButton("Update now");
+            install.Location = new Point(190, 120);
+            install.Width = 140;
+            install.Height = 36;
+            install.Visible = false;
+            var status = new Label { AutoSize = true, MaximumSize = new Size(640, 0), ForeColor = Theme.Muted, Location = new Point(0, 166) };
+            inner.Controls.AddRange(new Control[] { check, install, status });
+            check.Click += async (_, _) =>
+            {
+                check.Enabled = false;
+                install.Visible = false;
+                status.ForeColor = Theme.Muted;
+                status.Text = "Asking the Microsoft Store...";
+                var result = await store.CheckAsync(DateTime.UtcNow);
+                if (IsDisposed) return;
+                check.Enabled = true;
+                status.Text = result.Message;
+                status.ForeColor = result.Outcome switch { StoreCheckOutcome.UpToDate => Theme.Ok, StoreCheckOutcome.UpdateAvailable => Theme.Warn, _ => Theme.Err };
+                install.Visible = result.Outcome == StoreCheckOutcome.UpdateAvailable;
+            };
+            install.Click += async (_, _) =>
+            {
+                install.Enabled = false;
+                status.ForeColor = Theme.Muted;
+                status.Text = "The Microsoft Store is installing the update. Bunker closes while it does.";
+                var outcome = await store.InstallOrOpenStoreAsync();
+                if (IsDisposed) return;
+                install.Enabled = true;
+                status.Text = outcome switch
+                {
+                    StoreInstallOutcome.Installed => "Update installed. Restart Bunker to use it.",
+                    StoreInstallOutcome.Cancelled => "Update cancelled.",
+                    _ => "The update couldn't be started here, so Bunker's page in the Microsoft Store was opened instead.",
+                };
+            };
+            AddWidgetUpdates(inner, 220);
+            return Wrap("Updates", inner);
+        }
         if (Updater.IsStoreVersion)
         {
             inner.Controls.Add(new Label { Text = "This copy of Bunker comes from the Microsoft Store, which keeps it up to date for you.", AutoSize = true, ForeColor = Theme.Text, Location = new Point(0, 40) });

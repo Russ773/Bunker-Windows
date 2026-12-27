@@ -183,6 +183,10 @@ public class Core
     public ReportStore Reports { get; }
     public AlertCenter Alerts { get; }
     public WipeWarner Wipe { get; }
+    /// <summary>Asks the Microsoft Store for updates; null unless this copy came from the Store.</summary>
+    public StoreUpdateChecker? StoreUpdates { get; }
+    /// <summary>The main window, which owns any dialog the Store shows.</summary>
+    public IntPtr MainWindowHandle { get; set; }
 
     public ConnState State { get; private set; } = ConnState.Disconnected;
     public string StatusText { get; private set; } = "Disconnected";
@@ -216,6 +220,7 @@ public class Core
         ServerChanged += Reports.Reload;
         Alerts = new AlertCenter(this);
         Wipe = new WipeWarner(this);
+        StoreUpdates = StoreUpdateChecker.Create(settings, () => MainWindowHandle);
         Rcon.MessageReceived += OnIncoming;
         Rcon.Disconnected += reason => _ui.Post(_ =>
         {

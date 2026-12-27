@@ -102,6 +102,10 @@ public class ScheduledTask
 public class AppSettings
 {
     public bool CheckForUpdatesOnLaunch { get; set; } = true;
+    /// <summary>Microsoft Store version: tell me when the Store has an update (for people with automatic app updates off).</summary>
+    public bool StoreUpdateReminders { get; set; } = true;
+    /// <summary>When the Store was last asked successfully, so start-up asks at most once a day.</summary>
+    public DateTime? LastStoreUpdateCheckUtc { get; set; }
     public bool StartMaximised { get; set; } = true;
     public bool AutoConnect { get; set; } = true;
     /// <summary>The version that last ran, so the "what's new" note shows once after an update.</summary>
