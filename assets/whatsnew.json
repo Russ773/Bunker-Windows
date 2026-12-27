@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.0.22",
+    "items": [
+      "Uninstalling now closes Bunker first, even when it's hidden in the tray, so nothing is left behind. A Microsoft Store copy of Bunker is never closed by it."
+    ]
+  },
+  {
     "version": "1.0.21",
     "items": [
       "New Chat page, under Console in the menu: only the game's chat, and a box to talk to players with your name and colour. It uses the free Bunker Chat plugin; if your server doesn't have it, the page tells you and shows where to get it.",

@@ -1,6 +1,6 @@
-; Build with: iscc /DAppVersion=1.0.21 /DSourceDir=..\publish installer\Bunker.iss
+; Build with: iscc /DAppVersion=1.0.22 /DSourceDir=..\publish installer\Bunker.iss
 #ifndef AppVersion
-  #define AppVersion "1.0.21"
+  #define AppVersion "1.0.22"
 #endif
 #ifndef SourceDir
   #define SourceDir "..\publish"
