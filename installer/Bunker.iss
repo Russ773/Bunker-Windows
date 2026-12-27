@@ -112,6 +112,20 @@ begin
   RegDeleteValue(HKCU, 'Software\Microsoft\Windows\CurrentVersion\Explorer\StartupApproved\Run', 'Bunker');
 end;
 
+// Windows can't delete a program that is running, so a Bunker left open (often hidden in the tray) used to stay behind with its
+// Bunker.exe. Before anything is removed, ask the installed copy to quit; it is ended if it doesn't within 10 seconds. A Microsoft
+// Store copy of Bunker is a separate program and is not touched.
+function InitializeUninstall(): Boolean;
+var
+  Exe: String;
+  Code: Integer;
+begin
+  Exe := ExpandConstant('{app}\Bunker.exe');
+  if FileExists(Exe) then
+    Exec(Exe, '--close-for-uninstall', '', SW_HIDE, ewWaitUntilTerminated, Code);
+  Result := True;
+end;
+
 procedure CurUninstallStepChanged(CurUninstallStep: TUninstallStep);
 var
   Folder: String;
