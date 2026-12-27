@@ -1,5 +1,11 @@
 [
   {
+    "version": "1.0.20",
+    "items": [
+      "Microsoft Store version: Bunker now tells you when the Store has an update for it, even if automatic app updates are off in the Store. It asks at most once a day, and Settings → Updates has a Check for updates button and a setting to turn the reminder off."
+    ]
+  },
+  {
     "version": "1.0.19",
     "items": [
       "Bunker for Windows now does everything the Android app does. Ban a player for good or for 1 day to 30 days, see their combat log, make them a moderator or owner, or Ctrl-click several players and kick, mute, teleport or give items to all of them at once.",

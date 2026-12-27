@@ -58,7 +58,7 @@ Watch the console, see who's online and run your server, without ever launching 
 
 > 💡 The installer isn't code-signed, so Windows SmartScreen may say the publisher is unknown. Choose **More info → Run anyway**.
 > If Windows 11's Smart App Control blocks it outright, right-click the downloaded file, open
-> **Properties** and tick **Unblock** before running it. The Microsoft Store version (listed as **Bunker RCON**) has no such warning and updates itself.
+> **Properties** and tick **Unblock** before running it. The Microsoft Store version (listed as **Bunker RCON**) has no such warning and updates itself, and tells you when an update is waiting if automatic app updates are off in the Store.
 
 ---
 
@@ -66,6 +66,7 @@ Watch the console, see who's online and run your server, without ever launching 
 
 Recent additions, newest ideas first:
 
+* 🔔 **Store update reminder.** The Microsoft Store version tells you when the Store has a Bunker update, even with automatic app updates off, and **Settings → Updates** has a **Check for updates** button.
 * 📱 **Everything the Android app does.** Ban for good or for 1 day to 30 days, a player's **combat log**, **admin rights**, and **Ctrl-click several players** to kick, mute, teleport or give items to all of them. New **Player reports**, **Watch list** and **Wipe countdown** widgets, and **Settings → Alerts** for restarts, low FPS, players leaving, watched players joining and F7 reports, as Windows notifications and in a **Discord** channel. **Back up and restore** your setup from the same page.
 * 🎁 **Mass give.** Give a list of items, or a saved **kit**, to everyone online or to the players you tick, with a Stop button.
 * 🚀 **Start with Windows.** A setting in **Settings → General**, optionally starting hidden in the tray (works for the Microsoft Store version too).
